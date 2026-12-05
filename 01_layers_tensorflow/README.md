@@ -28,7 +28,7 @@ Input(128x128x3) -> Stem -> [Khối lõi] -> GlobalAvgPool -> Dropout -> Dense(2
 | Tên (`--model`) | Khối lõi | File |
 |-----------------|----------|------|
 | `depthwise` | DepthwiseConv2D | `src/models/depthwise_model.py` (**làm trước**) |
-| `conv2d` | Conv2D | _TODO_ |
+| `conv2d` | Conv2D (cùng số kênh, stride với depthwise) | `src/models/conv2d_model.py` |
 | `attention` | MultiHeadAttention (patch 4x4 → 256 token, 2 lớp encoder) | `src/models/attention_model.py` |
 | `effnet` (bonus) | EfficientNetB0 pretrain ImageNet | _TODO_ |
 

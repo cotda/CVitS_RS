@@ -46,10 +46,10 @@ model:
     # Mỗi phần tử: [depth_multiplier, stride]. Kênh ra = kênh vào * depth_multiplier.
     # Với stem_filters = 32: 32 -> 32 -> 64 -> 64 -> 128 -> 128 kênh, 64x64 -> 16x16.
     blocks: [[1, 1], [2, 2], [1, 1], [2, 2], [1, 1]]
-  # TODO: conv2d — để so sánh công bằng, dùng CÙNG số khối, CÙNG stride, CÙNG số kênh
-  #       ra mỗi khối như depthwise: filters [32, 64, 64, 128, 128], stride [1, 2, 1, 2, 1].
-  # conv2d:
-  #   blocks: [[32, 1], [64, 2], [64, 1], [128, 2], [128, 1]]
+  conv2d:
+    # Mỗi phần tử: [filters, stride]. CÙNG số khối, stride và số kênh ra như depthwise
+    # (32 -> 32 -> 64 -> 64 -> 128 -> 128, 64x64 -> 16x16) để chỉ khác nhau ở loại layer.
+    blocks: [[32, 1], [64, 2], [64, 1], [128, 2], [128, 1]]
   attention:
     # Stem 64x64x32 -> patch 4x4 -> 16x16 = 256 token, mỗi token 128 chiều
     # (cùng độ phân giải 16x16 và 128 kênh như đầu ra khối lõi depthwise).
