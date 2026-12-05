@@ -56,7 +56,7 @@ def run(cmd, cwd=None):
     return rc
 
 run(f"git clone -q {REPO} {WORK}/repo && cd {WORK}/repo && git checkout -q {COMMIT} && git log --oneline -1")
-run("nvidia-smi --query-gpu=name,memory.total --format=csv")
+run("nvidia-smi --query-gpu=name,memory.total --format=csv || echo 'Không có GPU (kernel CPU)'")
 run("pip list 2>/dev/null | grep -i -E '^(tensorflow|keras|tensorflow-datasets) '")
 for cmd in STEPS:
     if failed:
