@@ -89,16 +89,37 @@ python kaggle/push_kernel.py --model depthwise --token-file ../kaggle_api.json -
 - `python -m src.diagnose --model <tên>`: kiểm tra phân bố nhãn, accuracy train (không augment) vs val,
   phân bố dự đoán, và thời gian riêng của pipeline dữ liệu.
 
-## 5. Bảng kết quả (điền sau khi chạy)
+## 5. Bảng kết quả
 
-| Model | Khối lõi | Top-1 (%) | Số tham số | Thời gian/epoch (s) | Suy luận (ms/ảnh) | Ghi chú |
-|-------|----------|-----------|------------|---------------------|-------------------|---------|
-| depthwise | DepthwiseConv2D | | | | | |
-| conv2d | Conv2D | | | | | |
-| attention | MultiHeadAttention | | | | | |
+### 5.1 Kết quả sơ bộ trên tập VAL (2026-12-05)
+
+Chạy trên Kaggle Tesla T4, TF 2.21, mixed precision. Dữ liệu: `results/history_<model>.json`,
+`results/diagnose_<model>.json`, đường cong: `figures/history_<model>.png`.
+
+| Model | Tham số lõi | Tổng tham số | Val tốt nhất (epoch) | Val TB 5 epoch cuối (min–max) | Train không augment | Thời gian/epoch | Riêng pipeline dữ liệu |
+|-------|------------:|-------------:|---------------------:|------------------------------:|--------------------:|----------------:|-----------------------:|
+| depthwise | 5,408 | 8,980 | 31.9% (20) | 29.6% (26.4–31.9) | 35.1% | 21.0s | 18.9s |
+| conv2d | 287,360 | 290,932 | 46.1% (20) | 39.5% (30.9–46.1) | 50.7% | 22.2s | 21.4s |
+| attention | 363,648 | 367,220 | 43.7% (17) | 42.5% (41.2–43.7) | 50.4% | 21.3s | 19.1s |
+
+Cách đọc bảng:
+- **Val tốt nhất được chọn trên chính tập val**, lại chỉ có 1 seed, nên con số này lạc quan. Val của conv2d dao động mạnh
+  (30.9–46.1% trong 5 epoch cuối) → con số 46.1% là một "đỉnh may mắn"; attention ổn định hơn (41.2–43.7%).
+  Kết luận xếp hạng phải dựa vào **Top-1 trên tập test** (mục 5.2).
+- **Thời gian/epoch không so sánh được tốc độ layer**: pipeline dữ liệu (đọc cache + augment trên CPU) đã chiếm
+  ~19–21s trong ~21–22s mỗi epoch, GPU phần lớn thời gian chờ dữ liệu. So sánh tốc độ dùng **ms/ảnh lúc suy luận**.
+- depthwise: train ≈ val → **underfit** (quá ít tham số, không trộn kênh). conv2d & attention: train > val ~5–8 điểm.
+
+### 5.2 Kết quả cuối trên tập TEST (điền sau khi chạy `evaluate.py`)
+
+| Model | Khối lõi | Top-1 test (%) | Số tham số | Thời gian/epoch (s) | Suy luận (ms/ảnh) | Ghi chú |
+|-------|----------|---------------:|-----------:|--------------------:|------------------:|---------|
+| depthwise | DepthwiseConv2D | | 8,980 | 21.0 | | pipeline-bound |
+| conv2d | Conv2D | | 290,932 | 22.2 | | pipeline-bound |
+| attention | MultiHeadAttention | | 367,220 | 21.3 | | pipeline-bound |
 | effnet (bonus) | EfficientNetB0 (pretrain) | | | | | |
 
-> Điều kiện: Food-101 / 20 lớp / 128x128 / AdamW / lr = ___ / ___ epoch / seed = ___ / GPU T4.
+> Điều kiện: Food-101 / 20 lớp / 128x128 / AdamW / lr = 1e-3 cố định / wd = 1e-4 / 20 epoch / batch 64 / seed = 42 / GPU T4.
 
 ### Nhận xét
 - TODO: so sánh độ chính xác vs số tham số.
