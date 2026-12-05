@@ -1,0 +1,7 @@
+{
+  "receptive_field_area_90pct": {
+    "depthwise": 7.147216796875,
+    "conv2d": 7.159423828125,
+    "attention": 59.686279296875
+  }
+}

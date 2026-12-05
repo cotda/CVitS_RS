@@ -88,7 +88,7 @@ def plot_predictions(models_: dict, images: np.ndarray, labels: np.ndarray, clas
             if i == 0:
                 ax.set_title(LABELS.get(m, m), fontsize=11, fontweight="bold")
     fig.suptitle("Top-3 dự đoán của từng model trên cùng ảnh test (xanh = đúng, đỏ = top-1 sai)", fontsize=12)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.97))  # chừa chỗ cho tiêu đề, tránh đè lên tên cột
     path = out / "predictions_grid.png"
     fig.savefig(path, dpi=110)
     plt.close(fig)
@@ -102,10 +102,12 @@ def core_output_layer(model: tf.keras.Model) -> tf.keras.layers.Layer:
     return model.layers[names.index("head_pool") - 1]
 
 
-def effective_receptive_field(model: tf.keras.Model, images: np.ndarray) -> np.ndarray:
+def effective_receptive_field(model: tf.keras.Model, images: np.ndarray) -> tuple[np.ndarray, float]:
     """Bản đồ |gradient| của điểm GIỮA feature map cuối (tổng mọi kênh) theo từng pixel ảnh vào.
 
-    Trả về mảng [H, W] chuẩn hoá về [0, 1], trung bình trên các ảnh.
+    Returns:
+        (erf, center_px): erf là mảng [H, W] chuẩn hoá về [0, 1], trung bình trên các ảnh;
+        center_px là toạ độ pixel (ở ảnh vào) của tâm ô feature map được chọn.
     """
     sub = tf.keras.Model(model.inputs, core_output_layer(model).output)
     x = tf.convert_to_tensor(images, tf.float32)
@@ -113,15 +115,16 @@ def effective_receptive_field(model: tf.keras.Model, images: np.ndarray) -> np.n
         tape.watch(x)
         f = tf.cast(sub(x, training=False), tf.float32)
         if len(f.shape) == 4:  # [B, H, W, C] — model conv
-            h, w = f.shape[1], f.shape[2]
-            center = f[:, h // 2, w // 2, :]
+            side = f.shape[1]
+            center = f[:, side // 2, side // 2, :]
         else:  # [B, N, C] — chuỗi token của model attention (N = side x side)
             side = int(round(f.shape[1] ** 0.5))
             center = f[:, (side // 2) * side + side // 2, :]
         target = tf.reduce_sum(center)
     grad = tape.gradient(target, x)
     erf = tf.reduce_mean(tf.reduce_sum(tf.abs(grad), axis=-1), axis=0).numpy()
-    return erf / (erf.max() + 1e-12)
+    center_px = (side // 2 + 0.5) * images.shape[1] / side
+    return erf / (erf.max() + 1e-12), center_px
 
 
 def area_for_mass(erf: np.ndarray, mass: float = 0.9) -> float:
@@ -133,18 +136,21 @@ def area_for_mass(erf: np.ndarray, mass: float = 0.9) -> float:
 
 def plot_receptive_fields(models_: dict, images: np.ndarray, out: Path) -> tuple[Path, dict]:
     import matplotlib.pyplot as plt
+    from matplotlib.colors import PowerNorm
 
     erfs = {m: effective_receptive_field(model, images) for m, model in models_.items()}
-    areas = {m: area_for_mass(e) for m, e in erfs.items()}
-    fig, axes = plt.subplots(1, len(erfs), figsize=(4.2 * len(erfs), 4.4), squeeze=False)
-    for ax, (m, e) in zip(axes[0], erfs.items()):
-        im = ax.imshow(e, cmap="inferno", vmin=0, vmax=1)
-        h, w = e.shape
-        ax.plot(w / 2, h / 2, "c+", ms=12, mew=2)
-        ax.set_title(f"{LABELS.get(m, m)}\n90% ảnh hưởng nằm trong {areas[m]:.1f}% ảnh", fontsize=10)
+    areas = {m: area_for_mass(e) for m, (e, _) in erfs.items()}
+    # PowerNorm (gamma < 1) nén độ sáng: nếu dùng thang tuyến tính, ô patch của chính token
+    # (đi thẳng qua nhánh residual) sáng át hết, làm vùng ảnh hưởng trải rộng của attention bị tối đen.
+    norm = PowerNorm(gamma=0.3, vmin=0, vmax=1)
+    fig, axes = plt.subplots(1, len(erfs), figsize=(4.2 * len(erfs), 4.6), squeeze=False)
+    for ax, (m, (e, c)) in zip(axes[0], erfs.items()):
+        im = ax.imshow(e, cmap="inferno", norm=norm)
+        ax.plot(c, c, "c+", ms=12, mew=2)
+        ax.set_title(f"{LABELS.get(m, m)}\n90% ảnh hưởng nằm trong {areas[m]:.1f}% diện tích ảnh", fontsize=10)
         ax.axis("off")
-    fig.colorbar(im, ax=axes[0].tolist(), shrink=0.8, label="|gradient| (chuẩn hoá)")
-    fig.suptitle("Vùng ảnh ảnh hưởng tới điểm GIỮA feature map cuối (effective receptive field)", fontsize=12)
+    fig.colorbar(im, ax=axes[0].tolist(), shrink=0.8, label="|gradient| chuẩn hoá (thang nén gamma 0.3)")
+    fig.suptitle("Vùng ảnh ảnh hưởng tới điểm GIỮA feature map cuối (+) — effective receptive field", fontsize=12)
     path = out / "receptive_field.png"
     fig.savefig(path, dpi=110, bbox_inches="tight")
     plt.close(fig)
@@ -198,7 +204,7 @@ def plot_attention_maps(model: tf.keras.Model, images: np.ndarray, labels: np.nd
         for ax in axes[i]:
             ax.axis("off")
     fig.suptitle("Token GIỮA ảnh (chấm trắng) chú ý vào đâu — từng lớp encoder, trung bình các head", fontsize=11)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.97))
     path = out / "attention_maps.png"
     fig.savefig(path, dpi=110)
     plt.close(fig)

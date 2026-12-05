@@ -110,21 +110,45 @@ Cách đọc bảng:
   ~19–21s trong ~21–22s mỗi epoch, GPU phần lớn thời gian chờ dữ liệu. So sánh tốc độ dùng **ms/ảnh lúc suy luận**.
 - depthwise: train ≈ val → **underfit** (quá ít tham số, không trộn kênh). conv2d & attention: train > val ~5–8 điểm.
 
-### 5.2 Kết quả cuối trên tập TEST (điền sau khi chạy `evaluate.py`)
+### 5.2 Kết quả cuối trên tập TEST (5.000 ảnh, `evaluate.py`)
 
-| Model | Khối lõi | Top-1 test (%) | Số tham số | Thời gian/epoch (s) | Suy luận (ms/ảnh) | Ghi chú |
-|-------|----------|---------------:|-----------:|--------------------:|------------------:|---------|
-| depthwise | DepthwiseConv2D | | 8,980 | 21.0 | | pipeline-bound |
-| conv2d | Conv2D | | 290,932 | 22.2 | | pipeline-bound |
-| attention | MultiHeadAttention | | 367,220 | 21.3 | | pipeline-bound |
-| effnet (bonus) | EfficientNetB0 (pretrain) | | | | | |
+Cả 3 model được đánh giá trong **cùng một kernel, cùng GPU T4** (kernel `foodai-eval-run-1205`, code `95e0192`).
+Dữ liệu: `results/results.csv`, `results/eval_<model>.json`.
+
+| Model | Khối lõi | Top-1 test | Tham số lõi | Tổng tham số | Thời gian/epoch | ms/ảnh (batch 1) | ms/ảnh (batch 64) |
+|-------|----------|-----------:|------------:|-------------:|----------------:|-----------------:|------------------:|
+| depthwise | DepthwiseConv2D | 36.6% | 5,408 | 8,980 | 21.0s* | 1.45 | **0.090** |
+| conv2d | Conv2D | **50.8%** | 287,360 | 290,932 | 22.2s* | 1.50 | 0.100 |
+| attention | MultiHeadAttention | 48.7% | 363,648 | 367,220 | 21.3s* | 2.22 | 0.232 |
+| effnet (bonus) | EfficientNetB0 (pretrain) | | | | | | |
+
+\* bị pipeline dữ liệu chi phối, không phản ánh tốc độ layer (xem 5.1).
 
 > Điều kiện: Food-101 / 20 lớp / 128x128 / AdamW / lr = 1e-3 cố định / wd = 1e-4 / 20 epoch / batch 64 / seed = 42 / GPU T4.
 
 ### Nhận xét
-- TODO: so sánh độ chính xác vs số tham số.
-- TODO: so sánh tốc độ (train & suy luận).
-- TODO: phân tích các ảnh bị phân loại sai (lớp nào hay nhầm với nhau, vì sao).
+- **Độ chính xác vs tham số:** conv2d (50.8%) > attention (48.7%) > depthwise (36.6%). Conv2D đạt cao nhất
+  với ít tham số hơn attention ~76K. Depthwise dùng ít hơn ~53 lần tham số nhưng mất ~14 điểm — vì không trộn kênh,
+  model underfit (train ≈ val). Chênh lệch conv2d – attention (2 điểm, 1 seed) **chưa đủ để khẳng định** cái nào tốt hơn.
+- **Test cao hơn val ~4–5 điểm ở cả 3 model:** tập test của Food-101 có nhãn đã làm sạch thủ công, còn train/val
+  (tách từ split train) có nhãn nhiễu.
+- **Tốc độ (batch 64, chỉ tính model):** depthwise nhanh nhất nhưng chỉ nhanh hơn conv2d ~10% dù ít hơn ~53 lần
+  tham số — DepthwiseConv2D bị giới hạn bởi băng thông bộ nhớ trên GPU (ít phép tính trên mỗi byte đọc),
+  nên ít FLOPs không đồng nghĩa với nhanh tương ứng. Attention chậm nhất (~2.3 lần conv2d): ma trận attention
+  256x256 cho mỗi head, chi phí O(N²) theo số token.
+- **Batch 1 (độ trễ 1 ảnh):** ~1.5 ms cho cả conv và depthwise — với model nhỏ, độ trễ bị chi phối bởi chi phí gọi GPU,
+  không phải tính toán.
+- **Lớp hay nhầm:** `apple_pie → baklava` xuất hiện ở cả 3 model (bánh nướng vỏ giòn, màu vàng nâu giống nhau).
+  conv2d lệch mạnh về vài lớp (baby_back_ribs 93% nhưng breakfast_burrito chỉ 4%), khớp với việc val của conv2d
+  dao động mạnh giữa các epoch. Lưới ảnh sai: `figures/misclassified_<model>.png`.
+
+### 5.3 Minh hoạ trực quan sự khác nhau giữa 3 layer (`visualize.py`)
+
+| Hình | Cho thấy điều gì |
+|------|------------------|
+| `figures/predictions_grid.png` | Cùng 8 ảnh test, top-3 dự đoán + độ tự tin của từng model đặt cạnh nhau |
+| `figures/receptive_field.png` | Điểm giữa feature map cuối "nhìn" vùng nào của ảnh: conv/depthwise **cục bộ** (90% ảnh hưởng trong ~7% diện tích), attention **toàn cục** (~60%) |
+| `figures/attention_maps.png` | Token giữa ảnh chú ý vào đâu ở từng lớp encoder — trọng số **thay đổi theo nội dung ảnh**, khác với kernel conv cố định |
 
 ## 6. Lịch 7 ngày
 
