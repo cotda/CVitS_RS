@@ -167,12 +167,30 @@ def train(model_name: str, cfg: dict) -> dict:
 
 
 def dry_run(model_name: str, cfg: dict) -> dict[str, int]:
-    """Chỉ build model và in số tham số — không cần dữ liệu, chạy được cả trên CPU."""
+    """Kiểm tra nhanh, không cần dữ liệu (chạy được cả trên CPU):
+
+    build model -> in số tham số -> chạy thử 1 batch ảnh ngẫu nhiên
+    -> lưu .keras rồi load lại (bắt lỗi layer tuỳ biến không serialize được).
+    """
+    import tempfile
+
     setup(cfg)
     model = get_model(model_name, cfg)
     model.summary()
     params = count_params_by_part(model)
     _print_params(model_name, params)
+
+    img = cfg["data"]["img_size"]
+    x = tf.random.uniform((2, img, img, 3), 0, 255)
+    y = model(x, training=False)
+    print(f"Chạy thử: input {tuple(x.shape)} -> output {tuple(y.shape)}, tổng xác suất = {float(tf.reduce_sum(y[0])):.3f}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/{model_name}.keras"
+        model.save(path)
+        reloaded = tf.keras.models.load_model(path)
+        diff = float(tf.reduce_max(tf.abs(reloaded(x, training=False) - y)))
+    print(f"Lưu/load .keras: OK (sai khác output sau khi load = {diff:.2e})")
     return params
 
 

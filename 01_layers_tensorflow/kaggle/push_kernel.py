@@ -80,15 +80,22 @@ def kaggle(*args: str) -> str:
     return sh([sys.executable, "-m", "kaggle", *args])
 
 
-def load_token(token_file: str | None) -> None:
-    """Nạp khoá Kaggle vào biến môi trường (không in ra)."""
+def load_token(token_file: str | None, token_key: str | None = None) -> None:
+    """Nạp khoá Kaggle vào biến môi trường (không in ra).
+
+    `token_key`: tên khoá trong file JSON khi file chứa nhiều token (nhiều tài khoản).
+    """
     if token_file is None:
         if not (os.environ.get("KAGGLE_API_TOKEN") or os.environ.get("KAGGLE_KEY")):
             raise SystemExit("Thiếu khoá: đặt KAGGLE_API_TOKEN hoặc dùng --token-file")
         return
     with open(token_file, encoding="utf-8") as f:
         d = json.load(f)
-    if "key" in d:  # kiểu cũ kaggle.json
+    if token_key is not None:
+        if token_key not in d:
+            raise SystemExit(f"Không có khoá '{token_key}' trong {token_file}. Có: {list(d)}")
+        os.environ["KAGGLE_API_TOKEN"] = d[token_key]
+    elif "key" in d:  # kiểu cũ kaggle.json
         os.environ["KAGGLE_USERNAME"], os.environ["KAGGLE_KEY"] = d["username"], d["key"]
     else:  # access token mới (KGAT_...), lấy giá trị chuỗi đầu tiên
         os.environ["KAGGLE_API_TOKEN"] = next(v for v in d.values() if isinstance(v, str))
@@ -120,7 +127,9 @@ def repo_info() -> tuple[str, str]:
 def build_steps(model: str, steps: list[str], epochs: int | None) -> list[str]:
     cmds = []
     for step in steps:
-        if step == "train":
+        if step == "dryrun":  # build + lưu/load model, không cần dữ liệu -> lỗi model lộ ra ngay
+            cmds.append(f"python -m src.train --model {model} --dry-run")
+        elif step == "train":
             cmds.append(f"python -m src.train --model {model} --data-dir {DATA_DIR}"
                         + (f" --epochs {epochs}" if epochs else ""))
         elif step in ("diagnose", "evaluate"):
@@ -164,16 +173,19 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(description="Đẩy lần chạy Phần 01 lên Kaggle")
     p.add_argument("--model", required=True)
-    p.add_argument("--steps", default="train,diagnose", help="Các bước, cách nhau bằng dấu phẩy")
+    p.add_argument("--steps", default="dryrun,train,diagnose",
+                   help="Các bước, cách nhau bằng dấu phẩy: dryrun, train, diagnose, evaluate")
     p.add_argument("--epochs", type=int, default=None, help="Ghi đè số epoch")
     p.add_argument("--token-file", default=None)
     p.add_argument("--wait", action="store_true", help="Chờ chạy xong rồi tải output về")
+    p.add_argument("--slug", default=None, help="Tên kernel trên Kaggle (mặc định foodai-01-<model>)")
+    p.add_argument("--token-key", default=None, help="Tên token trong file khi file chứa nhiều tài khoản")
     args = p.parse_args()
 
-    load_token(args.token_file)
+    load_token(args.token_file, args.token_key)
     user = kaggle_username()
     repo, commit = repo_info()
-    slug = f"foodai-01-{args.model}"
+    slug = args.slug or f"foodai-01-{args.model}"
     kernel_id = f"{user}/{slug}"
     steps = build_steps(args.model, args.steps.split(","), args.epochs)
 
@@ -182,7 +194,7 @@ def main() -> None:
               .replace("__STEPS__", json.dumps(steps, ensure_ascii=False)))
     meta = {
         "id": kernel_id,
-        "title": f"FoodAI 01 {args.model}",
+        "title": slug.replace("-", " "),  # Kaggle suy ra slug từ title -> phải khớp với id
         "code_file": "run.py",
         "language": "python",
         "kernel_type": "script",

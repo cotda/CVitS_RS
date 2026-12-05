@@ -50,10 +50,16 @@ model:
   #       ra mỗi khối như depthwise: filters [32, 64, 64, 128, 128], stride [1, 2, 1, 2, 1].
   # conv2d:
   #   blocks: [[32, 1], [64, 2], [64, 1], [128, 2], [128, 1]]
-  # attention:
-  #   num_heads: 4
-  #   key_dim: 32
-  #   num_layers: 2
+  attention:
+    # Stem 64x64x32 -> patch 4x4 -> 16x16 = 256 token, mỗi token 128 chiều
+    # (cùng độ phân giải 16x16 và 128 kênh như đầu ra khối lõi depthwise).
+    patch_size: 4
+    embed_dim: 128
+    num_heads: 4
+    key_dim: 32             # num_heads * key_dim = embed_dim
+    num_layers: 2
+    mlp_ratio: 2            # MLP ẩn = embed_dim * mlp_ratio = 256
+    # Không thêm dropout riêng trong attention: regularization chỉ có Dropout chung ở Head.
   # effnet:
   #   weights: imagenet
   #   freeze_backbone: true

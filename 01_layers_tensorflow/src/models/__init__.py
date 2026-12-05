@@ -12,12 +12,13 @@ from typing import Callable
 
 import tensorflow as tf
 
+from .attention_model import build_attention_model
 from .depthwise_model import build_depthwise_model
 
 MODEL_REGISTRY: dict[str, Callable[[dict], tf.keras.Model]] = {
     "depthwise": build_depthwise_model,
+    "attention": build_attention_model,
     # TODO: "conv2d": build_conv2d_model,       (src/models/conv2d_model.py)
-    # TODO: "attention": build_attention_model, (src/models/attention_model.py)
     # TODO: "effnet": build_effnet_model,       (src/models/effnet_model.py — EfficientNetB0 pretrain)
 }
 
