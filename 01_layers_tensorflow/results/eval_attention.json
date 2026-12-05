@@ -14,17 +14,17 @@
   "speed": {
     "bs1": {
       "batch_size": 1,
-      "mean_ms_per_img": 2.254558869999528,
-      "median_ms_per_img": 2.2240880000197194,
-      "std_ms_per_img": 0.08586061691950582,
-      "images_per_s": 449.622496947573
+      "mean_ms_per_img": 2.3249764000115647,
+      "median_ms_per_img": 2.3170350000327744,
+      "std_ms_per_img": 0.06574205749952408,
+      "images_per_s": 431.58605717473193
     },
     "bs64": {
       "batch_size": 64,
-      "mean_ms_per_img": 0.23288134531250115,
-      "median_ms_per_img": 0.2319261171876974,
-      "std_ms_per_img": 0.006126134767429898,
-      "images_per_s": 4311.717938996503
+      "mean_ms_per_img": 0.2392414393748865,
+      "median_ms_per_img": 0.23928477343915233,
+      "std_ms_per_img": 0.001347575459877646,
+      "images_per_s": 4179.120909481061
     }
   },
   "per_class_accuracy": {

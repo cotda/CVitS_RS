@@ -1,6 +1,6 @@
 {
   "device": {
-    "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.00GHz",
     "logical_cores": 4,
     "tensorflow": "2.21.0",
     "intra_op_threads": 0
@@ -8,8 +8,8 @@
   "dtype": "float32",
   "results": {
     "depthwise": {
-      "checkpoint": "/kaggle/input/datasets/noahs1402/foodai-01-checkpoints/depthwise.keras",
-      "max_prob_diff_vs_ckpt": 0.002205789089202881,
+      "checkpoint": "/kaggle/input/datasets/kaggleolap/foodai-01-checkpoints/depthwise.keras",
+      "max_prob_diff_vs_ckpt": 0.0022051334381103516,
       "macs": {
         "stem": 3538944,
         "core": 2949120,
@@ -19,23 +19,23 @@
       "speed": {
         "bs1": {
           "batch_size": 1,
-          "mean_ms_per_img": 3.251579969998204,
-          "median_ms_per_img": 3.235653999993815,
-          "std_ms_per_img": 0.1935213947340269,
-          "images_per_s": 309.05653076685934
+          "mean_ms_per_img": 2.856722490012089,
+          "median_ms_per_img": 2.83882199994423,
+          "std_ms_per_img": 0.19069840002194013,
+          "images_per_s": 352.2587890398361
         },
         "bs64": {
           "batch_size": 64,
-          "mean_ms_per_img": 1.283730500312519,
-          "median_ms_per_img": 1.256312085937461,
-          "std_ms_per_img": 0.0808671866086119,
-          "images_per_s": 795.9805618313377
+          "mean_ms_per_img": 1.25481847609354,
+          "median_ms_per_img": 1.2202650000006088,
+          "std_ms_per_img": 0.09895292705309595,
+          "images_per_s": 819.4941262754411
         }
       }
     },
     "conv2d": {
-      "checkpoint": "/kaggle/input/datasets/noahs1402/foodai-01-checkpoints/conv2d.keras",
-      "max_prob_diff_vs_ckpt": 0.0003724396228790283,
+      "checkpoint": "/kaggle/input/datasets/kaggleolap/foodai-01-checkpoints/conv2d.keras",
+      "max_prob_diff_vs_ckpt": 0.0003688335418701172,
       "macs": {
         "stem": 3538944,
         "core": 150994944,
@@ -45,17 +45,43 @@
       "speed": {
         "bs1": {
           "batch_size": 1,
-          "mean_ms_per_img": 5.279258710000079,
-          "median_ms_per_img": 5.257310500013546,
-          "std_ms_per_img": 0.17745492552406525,
-          "images_per_s": 190.21132573345696
+          "mean_ms_per_img": 4.459657639997658,
+          "median_ms_per_img": 4.438318500092464,
+          "std_ms_per_img": 0.2514174916485142,
+          "images_per_s": 225.31055398101034
         },
         "bs64": {
           "batch_size": 64,
-          "mean_ms_per_img": 3.049049081406263,
-          "median_ms_per_img": 3.0063447109376362,
-          "std_ms_per_img": 0.10389422814380396,
-          "images_per_s": 332.62985324397954
+          "mean_ms_per_img": 2.252465030312507,
+          "median_ms_per_img": 2.199433906248771,
+          "std_ms_per_img": 0.15309213714110595,
+          "images_per_s": 454.6624461680428
+        }
+      }
+    },
+    "separable": {
+      "checkpoint": "checkpoints/separable.keras",
+      "max_prob_diff_vs_ckpt": 5.4642558097839355e-05,
+      "macs": {
+        "stem": 3538944,
+        "core": 19283968,
+        "head": 2560,
+        "total": 22825472
+      },
+      "speed": {
+        "bs1": {
+          "batch_size": 1,
+          "mean_ms_per_img": 4.384622999996282,
+          "median_ms_per_img": 4.373524500010717,
+          "std_ms_per_img": 0.25080104310195284,
+          "images_per_s": 228.6485419248365
+        },
+        "bs64": {
+          "batch_size": 64,
+          "mean_ms_per_img": 1.6808790234374626,
+          "median_ms_per_img": 1.5760976171890206,
+          "std_ms_per_img": 0.2186405132116645,
+          "images_per_s": 634.478467002257
         }
       }
     }

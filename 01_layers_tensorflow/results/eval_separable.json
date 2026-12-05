@@ -1,0 +1,119 @@
+{
+  "model": "separable",
+  "checkpoint": "checkpoints/separable.keras",
+  "top1_test": 0.5104,
+  "n_test": 5000,
+  "params": {
+    "stem": 992,
+    "core": 37568,
+    "head": 2580,
+    "total": 41140,
+    "trainable": 39604,
+    "non_trainable": 1536
+  },
+  "speed": {
+    "bs1": {
+      "batch_size": 1,
+      "mean_ms_per_img": 2.093908819999797,
+      "median_ms_per_img": 2.073823999921842,
+      "std_ms_per_img": 0.08157773467066753,
+      "images_per_s": 482.2009968240737
+    },
+    "bs64": {
+      "batch_size": 64,
+      "mean_ms_per_img": 0.1420135931249078,
+      "median_ms_per_img": 0.14191853906275753,
+      "std_ms_per_img": 0.0011886427821848364,
+      "images_per_s": 7046.29575955395
+    }
+  },
+  "per_class_accuracy": {
+    "apple_pie": 0.176,
+    "baby_back_ribs": 0.816,
+    "baklava": 0.396,
+    "beef_carpaccio": 0.528,
+    "beef_tartare": 0.52,
+    "beet_salad": 0.468,
+    "beignets": 0.8,
+    "bibimbap": 0.772,
+    "bread_pudding": 0.356,
+    "breakfast_burrito": 0.132,
+    "bruschetta": 0.652,
+    "caesar_salad": 0.7,
+    "cannoli": 0.628,
+    "caprese_salad": 0.776,
+    "carrot_cake": 0.584,
+    "ceviche": 0.116,
+    "cheesecake": 0.464,
+    "cheese_plate": 0.384,
+    "chicken_curry": 0.66,
+    "chicken_quesadilla": 0.28
+  },
+  "top_confusions": [
+    {
+      "true": "beef_carpaccio",
+      "pred": "caprese_salad",
+      "count": 64,
+      "pct_of_true_class": 0.256
+    },
+    {
+      "true": "ceviche",
+      "pred": "bruschetta",
+      "count": 64,
+      "pct_of_true_class": 0.256
+    },
+    {
+      "true": "beet_salad",
+      "pred": "caprese_salad",
+      "count": 49,
+      "pct_of_true_class": 0.196
+    },
+    {
+      "true": "apple_pie",
+      "pred": "cannoli",
+      "count": 48,
+      "pct_of_true_class": 0.192
+    },
+    {
+      "true": "ceviche",
+      "pred": "caprese_salad",
+      "count": 48,
+      "pct_of_true_class": 0.192
+    },
+    {
+      "true": "apple_pie",
+      "pred": "bread_pudding",
+      "count": 46,
+      "pct_of_true_class": 0.184
+    },
+    {
+      "true": "breakfast_burrito",
+      "pred": "bruschetta",
+      "count": 46,
+      "pct_of_true_class": 0.184
+    },
+    {
+      "true": "chicken_quesadilla",
+      "pred": "bruschetta",
+      "count": 36,
+      "pct_of_true_class": 0.144
+    },
+    {
+      "true": "baklava",
+      "pred": "cannoli",
+      "count": 36,
+      "pct_of_true_class": 0.144
+    },
+    {
+      "true": "bruschetta",
+      "pred": "caprese_salad",
+      "count": 34,
+      "pct_of_true_class": 0.136
+    }
+  ],
+  "mean_confidence_correct": 0.6618198752403259,
+  "mean_confidence_wrong": 0.42841842770576477,
+  "env": {
+    "tensorflow": "2.21.0"
+  }
+}

@@ -30,6 +30,7 @@ Input(128x128x3) -> Stem -> [Khối lõi] -> GlobalAvgPool -> Dropout -> Dense(2
 | `depthwise` | DepthwiseConv2D | `src/models/depthwise_model.py` (**làm trước**) |
 | `conv2d` | Conv2D (cùng số kênh, stride với depthwise) | `src/models/conv2d_model.py` |
 | `attention` | MultiHeadAttention (patch 4x4 → 256 token, 2 lớp encoder) | `src/models/attention_model.py` |
+| `separable` (bổ sung) | DepthwiseConv2D + Conv 1x1 (khối MobileNetV1), cùng số kênh, stride | `src/models/separable_model.py` |
 | `effnet` (bonus) | EfficientNetB0 pretrain ImageNet | _TODO_ |
 
 ### Điều kiện huấn luyện (giống nhau cho mọi model)
@@ -101,6 +102,7 @@ Chạy trên Kaggle Tesla T4, TF 2.21, mixed precision. Dữ liệu: `results/hi
 | depthwise | 5,408 | 8,980 | 31.9% (20) | 29.6% (26.4–31.9) | 35.1% | 21.0s | 18.9s |
 | conv2d | 287,360 | 290,932 | 46.1% (20) | 39.5% (30.9–46.1) | 50.7% | 22.2s | 21.4s |
 | attention | 363,648 | 367,220 | 43.7% (17) | 42.5% (41.2–43.7) | 50.4% | 21.3s | 19.1s |
+| separable | 37,568 | 41,140 | 48.6% (20) | 43.0% (38.5–48.6) | 51.1% | 19.3s | 18.3s |
 
 Cách đọc bảng:
 - **Val tốt nhất được chọn trên chính tập val**, lại chỉ có 1 seed, nên con số này lạc quan. Val của conv2d dao động mạnh
@@ -112,14 +114,16 @@ Cách đọc bảng:
 
 ### 5.2 Kết quả cuối trên tập TEST (5.000 ảnh, `evaluate.py`)
 
-Cả 3 model được đánh giá trong **cùng một kernel, cùng GPU T4** (kernel `foodai-eval-run-1205`, code `95e0192`).
+Cả 4 model được đánh giá trong **cùng một kernel, cùng GPU T4** (kernel `foodai-separable-1205b`, code `ab94048`;
+lần đánh giá 3 model trước đó cho đúng cùng Top-1, tốc độ lệch < 7%).
 Dữ liệu: `results/results.csv`, `results/eval_<model>.json`.
 
 | Model | Khối lõi | Top-1 test | Tham số lõi | Tổng tham số | Thời gian/epoch | ms/ảnh (batch 1) | ms/ảnh (batch 64) |
 |-------|----------|-----------:|------------:|-------------:|----------------:|-----------------:|------------------:|
-| depthwise | DepthwiseConv2D | 36.6% | 5,408 | 8,980 | 21.0s* | 1.45 | **0.090** |
-| conv2d | Conv2D | **50.8%** | 287,360 | 290,932 | 22.2s* | 1.50 | 0.100 |
-| attention | MultiHeadAttention | 48.7% | 363,648 | 367,220 | 21.3s* | 2.22 | 0.232 |
+| depthwise | DepthwiseConv2D | 36.6% | 5,408 | 8,980 | 21.0s* | 1.52 | **0.093** |
+| conv2d | Conv2D | 50.8% | 287,360 | 290,932 | 22.2s* | 1.52 | 0.105 |
+| attention | MultiHeadAttention | 48.7% | 363,648 | 367,220 | 21.3s* | 2.32 | 0.239 |
+| separable | DepthwiseConv2D + Conv 1x1 | **51.0%** | 37,568 | 41,140 | 19.3s* | 2.07 | 0.142 |
 | effnet (bonus) | EfficientNetB0 (pretrain) | | | | | | |
 
 \* bị pipeline dữ liệu chi phối, không phản ánh tốc độ layer (xem 5.1).
@@ -142,26 +146,43 @@ Dữ liệu: `results/results.csv`, `results/eval_<model>.json`.
   conv2d lệch mạnh về vài lớp (baby_back_ribs 93% nhưng breakfast_burrito chỉ 4%), khớp với việc val của conv2d
   dao động mạnh giữa các epoch. Lưới ảnh sai: `figures/misclassified_<model>.png`.
 
-### 5.2b Tốc độ trên CPU: depthwise vs conv2d (`speed_cpu.py`)
+### 5.2b Thí nghiệm bổ sung: DepthwiseConv2D + Conv 1x1 (`separable`)
 
-Trên GPU, depthwise chỉ nhanh hơn ~10%. Câu hỏi: trên CPU — nơi phép tính là điểm nghẽn (bối cảnh của MobileNet)
-— thì sao? Kernel CPU-only của Kaggle (Intel Xeon 2.20GHz, 4 nhân logic, TF 2.21; kernel `foodai-speedcpu-1205`,
-code `26fce9e`). Model dựng lại ở **float32** (checkpoint lưu ở mixed_float16, CPU tính float16 rất chậm) rồi chép
-trọng số — xác suất lệch < 3e-3 so với checkpoint gốc. Top-1 không đổi nên chỉ đo tốc độ. Dữ liệu: `results/speed_cpu.json`.
+Câu hỏi: depthwise thấp hơn conv2d ~14 điểm có phải vì **không trộn kênh**? Thêm Conv 1x1 (pointwise) sau mỗi
+DepthwiseConv2D — đúng khối MobileNetV1: `DW 3x3 -> BN -> ReLU -> Conv 1x1 -> BN -> ReLU` — giữ nguyên số khối,
+stride, số kênh ra và điều kiện train (kernel `foodai-separable-1205b`, code `ab94048`).
 
-| Model | MAC/ảnh (stem + lõi + head) | CPU ms/ảnh (batch 1) | CPU ms/ảnh (batch 64) | GPU ms/ảnh (batch 64) |
-|-------|----------------------------:|---------------------:|----------------------:|----------------------:|
-| depthwise | 6.5M (3.5M + **2.9M** + 0.003M) | **3.24** | **1.26** | 0.090 |
-| conv2d | 154.5M (3.5M + **151.0M** + 0.003M) | 5.26 | 3.01 | 0.100 |
-| conv2d / depthwise | **24x** | 1.6x | **2.4x** | 1.1x |
+- **Đúng là do thiếu trộn kênh:** separable đạt **51.0% test** (depthwise 36.6%, +14.4 điểm), ngang conv2d (50.8%)
+  với **ít hơn 7.6 lần tham số lõi** (37,568 so với 287,360). Chênh với conv2d 0.3 điểm, 1 seed → coi như ngang nhau.
+- Val tốt nhất rơi vào epoch cuối (48.6% ở epoch 20) và train không augment chỉ 51.1% → model **chưa bão hoà**,
+  train lâu hơn có thể còn tăng. Val vẫn dao động giữa các epoch (38.5–48.6% trong 5 epoch cuối).
+- Phần lớn tham số và phép tính nằm ở Conv 1x1: lõi có 2,880 tham số DW so với 31,744 tham số 1x1; 2.5M MAC DW
+  so với 16.8M MAC 1x1.
+- Cặp hay nhầm: `beef_carpaccio → caprese_salad`, `ceviche → bruschetta` (cùng 26% lớp đúng).
 
-- **Trên CPU, depthwise nhanh hơn rõ rệt (2.4 lần ở batch 64)** — so với chỉ 1.1 lần trên GPU. Đúng như dự đoán:
-  khi phép tính là điểm nghẽn, ít phép tính hơn mới thành nhanh hơn.
-- **Nhưng vẫn xa con số 24 lần ít phép tính:** conv2d chạy ~51 GMAC/s, depthwise chỉ ~5 GMAC/s (kém ~10 lần
-  trên mỗi phép tính). Lý do: (1) depthwise có ít phép tính trên mỗi byte dữ liệu đọc/ghi nên vẫn tốn thời gian
-  đọc bộ nhớ, khó tận dụng SIMD/GEMM như Conv2D thường; (2) Stem (3.5M MAC, chiếm hơn nửa MAC của depthwise)
-  và BN/ReLU trên feature map 64x64 tốn như nhau ở cả hai model.
-- **Batch 1 chênh ít hơn (1.6x):** chi phí cố định mỗi lần gọi model chiếm phần lớn.
+### 5.2c Tốc độ trên CPU (`speed_cpu.py`)
+
+Trên GPU, các model nhỏ này bị giới hạn bởi băng thông bộ nhớ / chi phí gọi kernel nên ít phép tính không thành
+nhanh hơn tương ứng. Trên CPU — nơi phép tính là điểm nghẽn (bối cảnh MobileNet) — đo lại 3 model họ conv trong
+**cùng một lần chạy** (GPU bị ẩn; Intel Xeon 2.00GHz, 4 nhân logic, TF 2.21; kernel `foodai-separable-1205b`).
+Model dựng lại ở **float32** (checkpoint lưu ở mixed_float16, CPU tính float16 rất chậm) rồi chép trọng số —
+xác suất lệch < 3e-3 so với checkpoint gốc. Top-1 không đổi nên chỉ đo tốc độ. Dữ liệu: `results/speed_cpu.json`.
+
+| Model | MAC/ảnh (stem + lõi) | CPU ms/ảnh (batch 1) | CPU ms/ảnh (batch 64) | GMAC/s (CPU, b=64) | GPU ms/ảnh (batch 64) |
+|-------|---------------------:|---------------------:|----------------------:|-------------------:|----------------------:|
+| depthwise | 6.5M (3.5M + **2.9M**) | **2.84** | **1.22** | 5.3 | **0.093** |
+| separable | 22.8M (3.5M + **19.3M**) | 4.37 | 1.58 | 14.5 | 0.142 |
+| conv2d | 154.5M (3.5M + **151.0M**) | 4.44 | 2.20 | 70.3 | 0.105 |
+
+- **Trên CPU thứ tự tốc độ đúng theo số phép tính:** depthwise nhanh hơn conv2d 1.8 lần, separable nhanh hơn conv2d
+  1.4 lần (batch 64). Trên GPU thì ngược lại: separable **chậm hơn** conv2d 1.35 lần — mỗi khối có 2 layer + 2 BN +
+  2 ReLU (gấp đôi số lần đọc/ghi feature map) mà GPU không bị giới hạn bởi phép tính.
+- **Vẫn xa tỉ lệ phép tính** (conv2d nhiều hơn 24 lần / 6.8 lần): conv2d dùng phần cứng hiệu quả nhất (~70 GMAC/s,
+  dạng nhân ma trận lớn), Conv 1x1 kém hơn, depthwise kém nhất (~5 GMAC/s — ít phép tính trên mỗi byte đọc, khó
+  tận dụng SIMD). Thêm nữa Stem (3.5M MAC) và BN/ReLU tốn như nhau ở mọi model.
+- **Batch 1:** separable ≈ conv2d — chi phí cố định mỗi layer (separable có gấp đôi số layer) lấn át phép tính.
+- Tốc độ CPU phụ thuộc máy: lần đo riêng trước đó trên kernel CPU-only (Xeon 2.20GHz, `foodai-speedcpu-1205`) cho
+  depthwise 1.26 / conv2d 3.01 ms/ảnh (chênh 2.4 lần). Chỉ so sánh các model trong **cùng một lần đo**.
 - Đây là CPU máy chủ, không phải điện thoại; MobileNet trên điện thoại thường chạy qua TFLite (XNNPACK) với kernel
   depthwise tối ưu riêng — chưa đo ở đây.
 
