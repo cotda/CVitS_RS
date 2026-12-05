@@ -37,13 +37,14 @@ Số tham số khối lõi với cấu hình mặc định (embed 128, 4 head x 
 
 from __future__ import annotations
 
+import keras  # Keras 3 (tf.keras trỏ tới cùng thư viện nhưng không có `keras.saving` trong TF 2.21)
 import tensorflow as tf
 from tensorflow.keras import layers
 
 from .common import assemble_model
 
 
-@tf.keras.saving.register_keras_serializable(package="foodai")
+@keras.saving.register_keras_serializable(package="foodai")
 class PositionEmbedding(layers.Layer):
     """Cộng một vector vị trí học được vào mỗi token: x[:, i, :] += pos[i].
 
