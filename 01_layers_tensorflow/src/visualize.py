@@ -147,7 +147,7 @@ def plot_receptive_fields(models_: dict, images: np.ndarray, out: Path) -> tuple
     for ax, (m, (e, c)) in zip(axes[0], erfs.items()):
         im = ax.imshow(e, cmap="inferno", norm=norm)
         ax.plot(c, c, "c+", ms=12, mew=2)
-        ax.set_title(f"{LABELS.get(m, m)}\n90% ảnh hưởng nằm trong {areas[m]:.1f}% diện tích ảnh", fontsize=10)
+        ax.set_title(f"{LABELS.get(m, m)}\n90% ảnh hưởng trong {areas[m]:.1f}% ảnh", fontsize=10)
         ax.axis("off")
     fig.colorbar(im, ax=axes[0].tolist(), shrink=0.8, label="|gradient| chuẩn hoá (thang nén gamma 0.3)")
     fig.suptitle("Vùng ảnh ảnh hưởng tới điểm GIỮA feature map cuối (+) — effective receptive field", fontsize=12)
