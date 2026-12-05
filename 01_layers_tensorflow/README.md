@@ -75,6 +75,20 @@ python -m src.evaluate --model depthwise --config configs/config.yaml
 
 Trên Kaggle: mở `notebooks/run_all.ipynb` và chạy toàn bộ.
 
+### Chạy trên Kaggle qua API (từ máy local, 1 lệnh)
+
+```bash
+pip install kaggle
+cd 01_layers_tensorflow
+# commit + push trước: kernel clone đúng commit HEAD từ GitHub
+python kaggle/push_kernel.py --model depthwise --token-file ../kaggle_api.json --wait
+```
+
+- Mặc định chạy `train` rồi `diagnose` trên GPU T4; đổi bằng `--steps train,diagnose,evaluate`, `--epochs 2`.
+- Kết quả + `log.txt` tải về `kaggle/outputs/foodai-01-<model>/` (không commit).
+- `python -m src.diagnose --model <tên>`: kiểm tra phân bố nhãn, accuracy train (không augment) vs val,
+  phân bố dự đoán, và thời gian riêng của pipeline dữ liệu.
+
 ## 5. Bảng kết quả (điền sau khi chạy)
 
 | Model | Khối lõi | Top-1 (%) | Số tham số | Thời gian/epoch (s) | Suy luận (ms/ảnh) | Ghi chú |

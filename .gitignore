@@ -21,3 +21,6 @@ venv/
 # Khoá API — KHÔNG BAO GIỜ commit
 kaggle_api.json
 kaggle.json
+
+# Output tải về từ Kaggle
+01_layers_tensorflow/kaggle/outputs/

@@ -30,6 +30,11 @@ Mỗi model mới: tạo file trong `src/models/` rồi đăng ký vào `MODEL_R
   (EfficientNetB0 của Keras đã tự chuẩn hoá bên trong).
 - Kết quả ghi vào `results/` (csv/json), biểu đồ vào `figures/`, checkpoint vào `checkpoints/` (không commit).
 
+## Chạy trên Kaggle
+- `python kaggle/push_kernel.py --model <tên> --token-file ../kaggle_api.json --wait` (từ `01_layers_tensorflow/`).
+- Kernel clone repo public tại commit HEAD → phải commit + push trước.
+- Khoá `kaggle_api.json` ở gốc repo, đã .gitignore — không in, không commit.
+
 ## Nguyên tắc công bằng (bắt buộc giữ khi thêm model mới)
 - Chỉ thay khối lõi; Stem/Head dùng `assemble_model` trong `src/models/common.py`.
 - Đặt tên layer: Stem `stem_*`, Head `head_*` — `count_params_by_part` dựa vào tiền tố này.
