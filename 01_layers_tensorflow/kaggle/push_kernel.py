@@ -129,21 +129,24 @@ def build_steps(model: str, steps: list[str], epochs: int | None, ckpt_root: str
 
     `model` có thể là danh sách cách nhau bằng dấu phẩy cho evaluate / visualize
     (đánh giá nhiều model trong cùng một kernel, cùng GPU).
+    Mỗi bước có thể ghi đè danh sách model bằng cú pháp `bước:m1+m2`, ví dụ
+    `train,evaluate:depthwise+conv2d+separable` -> train `--model`, rồi đánh giá 3 model cùng kernel.
     `ckpt_root`: nơi tìm <model>.keras (ví dụ /kaggle/input khi gắn dataset checkpoint).
     """
-    names = [m for m in model.split(",") if m]
     ckpt_arg = f" --checkpoint-dir {ckpt_root}" if ckpt_root else ""
     cmds = []
-    for step in steps:
+    for spec in steps:
+        step, _, override = spec.partition(":")
+        names = [m for m in (override.split("+") if override else model.split(",")) if m]
         if step in ("dryrun", "train", "diagnose") and len(names) != 1:
             raise SystemExit(f"Bước '{step}' chỉ nhận 1 model, nhận được: {names}")
         if step == "dryrun":  # build + lưu/load model, không cần dữ liệu -> lỗi model lộ ra ngay
-            cmds.append(f"python -m src.train --model {model} --dry-run")
+            cmds.append(f"python -m src.train --model {names[0]} --dry-run")
         elif step == "train":
-            cmds.append(f"python -m src.train --model {model} --data-dir {DATA_DIR}"
+            cmds.append(f"python -m src.train --model {names[0]} --data-dir {DATA_DIR}"
                         + (f" --epochs {epochs}" if epochs else ""))
         elif step == "diagnose":
-            cmds.append(f"python -m src.diagnose --model {model} --data-dir {DATA_DIR}")
+            cmds.append(f"python -m src.diagnose --model {names[0]} --data-dir {DATA_DIR}")
         elif step == "vissmoke":  # chạy thử visualize trên ảnh ngẫu nhiên, không cần dữ liệu -> lỗi lộ ra ngay
             cmds.append(f"python -m src.visualize --models {' '.join(names)} --smoke" + ckpt_arg)
         elif step == "speedcpu":  # đo tốc độ trên CPU (ẩn GPU, float32), không cần dữ liệu

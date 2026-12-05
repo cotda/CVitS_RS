@@ -32,15 +32,15 @@ import tensorflow as tf
 
 from . import data, models, utils  # noqa: F401 — import models để đăng ký layer tuỳ biến trước khi load_model
 
-MODEL_CHOICES = ["conv2d", "depthwise", "attention", "effnet"]
-LABELS = {"depthwise": "DepthwiseConv2D", "conv2d": "Conv2D", "attention": "MultiHeadAttention", "effnet": "EfficientNetB0"}
+MODEL_CHOICES = ["conv2d", "depthwise", "separable", "attention", "effnet"]
+LABELS = {"depthwise": "DepthwiseConv2D", "conv2d": "Conv2D", "separable": "Depthwise + Conv 1x1", "attention": "MultiHeadAttention", "effnet": "EfficientNetB0"}
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Minh hoạ trực quan 3 layer")
     parser.add_argument("--models", nargs="+", required=True, choices=MODEL_CHOICES)
     parser.add_argument("--config", default="configs/config.yaml")
-    parser.add_argument("--checkpoint-dir", default=None, help="Thư mục chứa <model>.keras (mặc định paths.checkpoint_dir)")
+    parser.add_argument("--checkpoint-dir", default=None, help="Thư mục chứa <model>.keras, tìm SAU paths.checkpoint_dir (vd /kaggle/input)")
     parser.add_argument("--data-dir", default=None, help="Ghi đè paths.data_dir")
     parser.add_argument("--n-images", type=int, default=8, help="Số ảnh trong hình dự đoán")
     parser.add_argument("--n-erf", type=int, default=64, help="Số ảnh lấy trung bình cho receptive field")
@@ -219,7 +219,8 @@ def main() -> None:
     utils.set_seed(cfg["seed"], cfg.get("deterministic", False))
     out = Path(cfg["paths"]["figures_dir"])
     out.mkdir(parents=True, exist_ok=True)
-    ckpt_root = args.checkpoint_dir or cfg["paths"]["checkpoint_dir"]
+    # checkpoints/ của chính lần chạy trước (model vừa train), rồi tới --checkpoint-dir (vd dataset Kaggle)
+    ckpt_root = [cfg["paths"]["checkpoint_dir"], args.checkpoint_dir]
 
     models_ = {m: tf.keras.models.load_model(utils.find_checkpoint(ckpt_root, m)) for m in args.models}
 

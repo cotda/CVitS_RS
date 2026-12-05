@@ -34,7 +34,7 @@ import tensorflow as tf
 from . import data, models, utils  # noqa: F401 — import models để đăng ký layer tuỳ biến trước khi load_model
 from .models.common import count_params_by_part
 
-MODEL_CHOICES = ["conv2d", "depthwise", "attention", "effnet"]
+MODEL_CHOICES = ["conv2d", "depthwise", "separable", "attention", "effnet"]
 
 
 def parse_args() -> argparse.Namespace:
@@ -42,7 +42,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Đánh giá các model của Phần 01 trên tập test")
     parser.add_argument("--models", nargs="+", required=True, choices=MODEL_CHOICES, help="Các model cần đánh giá")
     parser.add_argument("--config", default="configs/config.yaml", help="Đường dẫn file config")
-    parser.add_argument("--checkpoint-dir", default=None, help="Thư mục chứa <model>.keras (mặc định paths.checkpoint_dir)")
+    parser.add_argument("--checkpoint-dir", default=None, help="Thư mục chứa <model>.keras, tìm SAU paths.checkpoint_dir (vd /kaggle/input)")
     parser.add_argument("--data-dir", default=None, help="Ghi đè paths.data_dir")
     return parser.parse_args()
 
@@ -200,7 +200,8 @@ def main() -> None:
     utils.set_seed(cfg["seed"], cfg.get("deterministic", False))
     Path(cfg["paths"]["results_dir"]).mkdir(parents=True, exist_ok=True)
     Path(cfg["paths"]["figures_dir"]).mkdir(parents=True, exist_ok=True)
-    ckpt_root = args.checkpoint_dir or cfg["paths"]["checkpoint_dir"]
+    # checkpoints/ của chính lần chạy trước (model vừa train), rồi tới --checkpoint-dir (vd dataset Kaggle)
+    ckpt_root = [cfg["paths"]["checkpoint_dir"], args.checkpoint_dir]
 
     _, _, test_ds, class_names = data.get_datasets(cfg)
 

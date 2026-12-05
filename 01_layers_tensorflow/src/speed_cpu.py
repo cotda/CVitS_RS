@@ -43,7 +43,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Đo tốc độ suy luận trên CPU")
     parser.add_argument("--models", nargs="+", required=True, help="Các model cần đo")
     parser.add_argument("--config", default="configs/config.yaml", help="Đường dẫn file config")
-    parser.add_argument("--checkpoint-dir", default=None, help="Thư mục chứa <model>.keras (mặc định paths.checkpoint_dir)")
+    parser.add_argument("--checkpoint-dir", default=None, help="Thư mục chứa <model>.keras, tìm SAU paths.checkpoint_dir (vd /kaggle/input)")
     return parser.parse_args()
 
 
@@ -105,7 +105,8 @@ def main() -> None:
     cfg = utils.load_config(args.config)
     utils.set_seed(cfg["seed"], cfg.get("deterministic", False))
     e = cfg["eval"]
-    ckpt_root = args.checkpoint_dir or cfg["paths"]["checkpoint_dir"]
+    # checkpoints/ của chính lần chạy trước (model vừa train), rồi tới --checkpoint-dir (vd dataset Kaggle)
+    ckpt_root = [cfg["paths"]["checkpoint_dir"], args.checkpoint_dir]
 
     gpus = tf.config.list_physical_devices("GPU")
     if gpus:

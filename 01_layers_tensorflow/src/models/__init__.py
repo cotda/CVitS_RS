@@ -15,11 +15,13 @@ import tensorflow as tf
 from .attention_model import build_attention_model
 from .conv2d_model import build_conv2d_model
 from .depthwise_model import build_depthwise_model
+from .separable_model import build_separable_model
 
 MODEL_REGISTRY: dict[str, Callable[[dict], tf.keras.Model]] = {
     "depthwise": build_depthwise_model,
     "conv2d": build_conv2d_model,
     "attention": build_attention_model,
+    "separable": build_separable_model,  # depthwise + Conv 1x1 (thí nghiệm bổ sung)
     # TODO: "effnet": build_effnet_model,       (src/models/effnet_model.py — EfficientNetB0 pretrain)
 }
 

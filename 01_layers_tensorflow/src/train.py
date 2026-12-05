@@ -35,7 +35,7 @@ from . import data, utils
 from .models import get_model
 from .models.common import count_params_by_part
 
-MODEL_CHOICES = ["conv2d", "depthwise", "attention", "effnet"]
+MODEL_CHOICES = ["conv2d", "depthwise", "separable", "attention", "effnet"]
 
 
 def parse_args() -> argparse.Namespace:
