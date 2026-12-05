@@ -95,6 +95,22 @@ class EpochTimeCallback(tf.keras.callbacks.Callback):
         return float(np.mean(times)) if times else float("nan")
 
 
+def find_checkpoint(root: str | Path, model_name: str) -> Path:
+    """Tìm file `<model_name>.keras` trong `root` (tìm cả thư mục con).
+
+    Dùng được cả với `checkpoints/` lúc train lẫn dataset Kaggle gắn vào `/kaggle/input`
+    (đường dẫn gắn dataset có thể khác nhau giữa các phiên bản Kaggle).
+    """
+    root = Path(root)
+    direct = root / f"{model_name}.keras"
+    if direct.exists():
+        return direct
+    found = sorted(root.rglob(f"{model_name}.keras"))
+    if not found:
+        raise FileNotFoundError(f"Không tìm thấy {model_name}.keras trong {root}")
+    return found[0]
+
+
 # --------------------------------------------------------------------------- lưu kết quả
 def _to_builtin(obj: Any) -> Any:
     """Chuyển kiểu numpy / Path sang kiểu Python thường để ghi JSON."""

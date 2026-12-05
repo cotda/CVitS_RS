@@ -124,16 +124,30 @@ def repo_info() -> tuple[str, str]:
     return url, commit
 
 
-def build_steps(model: str, steps: list[str], epochs: int | None) -> list[str]:
+def build_steps(model: str, steps: list[str], epochs: int | None, ckpt_root: str | None = None) -> list[str]:
+    """Tạo lệnh cho từng bước.
+
+    `model` có thể là danh sách cách nhau bằng dấu phẩy cho evaluate / visualize
+    (đánh giá nhiều model trong cùng một kernel, cùng GPU).
+    `ckpt_root`: nơi tìm <model>.keras (ví dụ /kaggle/input khi gắn dataset checkpoint).
+    """
+    names = [m for m in model.split(",") if m]
+    ckpt_arg = f" --checkpoint-dir {ckpt_root}" if ckpt_root else ""
     cmds = []
     for step in steps:
+        if step in ("dryrun", "train", "diagnose") and len(names) != 1:
+            raise SystemExit(f"Bước '{step}' chỉ nhận 1 model, nhận được: {names}")
         if step == "dryrun":  # build + lưu/load model, không cần dữ liệu -> lỗi model lộ ra ngay
             cmds.append(f"python -m src.train --model {model} --dry-run")
         elif step == "train":
             cmds.append(f"python -m src.train --model {model} --data-dir {DATA_DIR}"
                         + (f" --epochs {epochs}" if epochs else ""))
-        elif step in ("diagnose", "evaluate"):
-            cmds.append(f"python -m src.{step} --model {model} --data-dir {DATA_DIR}")
+        elif step == "diagnose":
+            cmds.append(f"python -m src.diagnose --model {model} --data-dir {DATA_DIR}")
+        elif step == "vissmoke":  # chạy thử visualize trên ảnh ngẫu nhiên, không cần dữ liệu -> lỗi lộ ra ngay
+            cmds.append(f"python -m src.visualize --models {' '.join(names)} --smoke" + ckpt_arg)
+        elif step in ("evaluate", "visualize"):
+            cmds.append(f"python -m src.{step} --models {' '.join(names)} --data-dir {DATA_DIR}" + ckpt_arg)
         else:
             raise SystemExit(f"Bước không hợp lệ: {step}")
     return cmds
@@ -180,14 +194,17 @@ def main() -> None:
     p.add_argument("--wait", action="store_true", help="Chờ chạy xong rồi tải output về")
     p.add_argument("--slug", default=None, help="Tên kernel trên Kaggle (mặc định foodai-01-<model>)")
     p.add_argument("--token-key", default=None, help="Tên token trong file khi file chứa nhiều tài khoản")
+    p.add_argument("--dataset", action="append", default=[],
+                   help="Dataset Kaggle gắn vào kernel (user/slug), ví dụ chứa checkpoint; lặp lại được")
     args = p.parse_args()
 
     load_token(args.token_file, args.token_key)
     user = kaggle_username()
     repo, commit = repo_info()
-    slug = args.slug or f"foodai-01-{args.model}"
+    slug = args.slug or f"foodai-01-{args.model.replace(',', '-')}"
     kernel_id = f"{user}/{slug}"
-    steps = build_steps(args.model, args.steps.split(","), args.epochs)
+    # Có gắn dataset -> tìm checkpoint trong /kaggle/input; không thì dùng checkpoints/ của chính lần chạy
+    steps = build_steps(args.model, args.steps.split(","), args.epochs, "/kaggle/input" if args.dataset else None)
 
     runner = (RUNNER_TEMPLATE.replace("__REPO__", repo)
               .replace("__COMMIT__", commit)
@@ -202,7 +219,7 @@ def main() -> None:
         "enable_gpu": True,
         "enable_tpu": False,
         "enable_internet": True,
-        "dataset_sources": [],
+        "dataset_sources": args.dataset,
         "competition_sources": [],
         "kernel_sources": [],
         "model_sources": [],

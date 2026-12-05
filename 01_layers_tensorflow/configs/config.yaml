@@ -74,7 +74,9 @@ train:
 
 # ---------------- Đánh giá ----------------
 eval:
-  speed_batch_size: 1       # đo ms/ảnh với batch 1
+  # Đo ms/ảnh ở batch 1 (độ trễ 1 ảnh, bị chi phối bởi overhead gọi GPU)
+  # và batch 64 (thông lượng, phản ánh chi phí tính toán thật của layer).
+  speed_batch_sizes: [1, 64]
   speed_warmup: 10
   speed_runs: 100
   num_misclassified: 25     # số ảnh sai hiển thị trong lưới
