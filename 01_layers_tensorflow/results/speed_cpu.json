@@ -1,0 +1,63 @@
+{
+  "device": {
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "logical_cores": 4,
+    "tensorflow": "2.21.0",
+    "intra_op_threads": 0
+  },
+  "dtype": "float32",
+  "results": {
+    "depthwise": {
+      "checkpoint": "/kaggle/input/datasets/noahs1402/foodai-01-checkpoints/depthwise.keras",
+      "max_prob_diff_vs_ckpt": 0.002205789089202881,
+      "macs": {
+        "stem": 3538944,
+        "core": 2949120,
+        "head": 2560,
+        "total": 6490624
+      },
+      "speed": {
+        "bs1": {
+          "batch_size": 1,
+          "mean_ms_per_img": 3.251579969998204,
+          "median_ms_per_img": 3.235653999993815,
+          "std_ms_per_img": 0.1935213947340269,
+          "images_per_s": 309.05653076685934
+        },
+        "bs64": {
+          "batch_size": 64,
+          "mean_ms_per_img": 1.283730500312519,
+          "median_ms_per_img": 1.256312085937461,
+          "std_ms_per_img": 0.0808671866086119,
+          "images_per_s": 795.9805618313377
+        }
+      }
+    },
+    "conv2d": {
+      "checkpoint": "/kaggle/input/datasets/noahs1402/foodai-01-checkpoints/conv2d.keras",
+      "max_prob_diff_vs_ckpt": 0.0003724396228790283,
+      "macs": {
+        "stem": 3538944,
+        "core": 150994944,
+        "head": 2560,
+        "total": 154536448
+      },
+      "speed": {
+        "bs1": {
+          "batch_size": 1,
+          "mean_ms_per_img": 5.279258710000079,
+          "median_ms_per_img": 5.257310500013546,
+          "std_ms_per_img": 0.17745492552406525,
+          "images_per_s": 190.21132573345696
+        },
+        "bs64": {
+          "batch_size": 64,
+          "mean_ms_per_img": 3.049049081406263,
+          "median_ms_per_img": 3.0063447109376362,
+          "std_ms_per_img": 0.10389422814380396,
+          "images_per_s": 332.62985324397954
+        }
+      }
+    }
+  }
+}

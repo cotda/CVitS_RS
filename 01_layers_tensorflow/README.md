@@ -142,6 +142,29 @@ Dữ liệu: `results/results.csv`, `results/eval_<model>.json`.
   conv2d lệch mạnh về vài lớp (baby_back_ribs 93% nhưng breakfast_burrito chỉ 4%), khớp với việc val của conv2d
   dao động mạnh giữa các epoch. Lưới ảnh sai: `figures/misclassified_<model>.png`.
 
+### 5.2b Tốc độ trên CPU: depthwise vs conv2d (`speed_cpu.py`)
+
+Trên GPU, depthwise chỉ nhanh hơn ~10%. Câu hỏi: trên CPU — nơi phép tính là điểm nghẽn (bối cảnh của MobileNet)
+— thì sao? Kernel CPU-only của Kaggle (Intel Xeon 2.20GHz, 4 nhân logic, TF 2.21; kernel `foodai-speedcpu-1205`,
+code `26fce9e`). Model dựng lại ở **float32** (checkpoint lưu ở mixed_float16, CPU tính float16 rất chậm) rồi chép
+trọng số — xác suất lệch < 3e-3 so với checkpoint gốc. Top-1 không đổi nên chỉ đo tốc độ. Dữ liệu: `results/speed_cpu.json`.
+
+| Model | MAC/ảnh (stem + lõi + head) | CPU ms/ảnh (batch 1) | CPU ms/ảnh (batch 64) | GPU ms/ảnh (batch 64) |
+|-------|----------------------------:|---------------------:|----------------------:|----------------------:|
+| depthwise | 6.5M (3.5M + **2.9M** + 0.003M) | **3.24** | **1.26** | 0.090 |
+| conv2d | 154.5M (3.5M + **151.0M** + 0.003M) | 5.26 | 3.01 | 0.100 |
+| conv2d / depthwise | **24x** | 1.6x | **2.4x** | 1.1x |
+
+- **Trên CPU, depthwise nhanh hơn rõ rệt (2.4 lần ở batch 64)** — so với chỉ 1.1 lần trên GPU. Đúng như dự đoán:
+  khi phép tính là điểm nghẽn, ít phép tính hơn mới thành nhanh hơn.
+- **Nhưng vẫn xa con số 24 lần ít phép tính:** conv2d chạy ~51 GMAC/s, depthwise chỉ ~5 GMAC/s (kém ~10 lần
+  trên mỗi phép tính). Lý do: (1) depthwise có ít phép tính trên mỗi byte dữ liệu đọc/ghi nên vẫn tốn thời gian
+  đọc bộ nhớ, khó tận dụng SIMD/GEMM như Conv2D thường; (2) Stem (3.5M MAC, chiếm hơn nửa MAC của depthwise)
+  và BN/ReLU trên feature map 64x64 tốn như nhau ở cả hai model.
+- **Batch 1 chênh ít hơn (1.6x):** chi phí cố định mỗi lần gọi model chiếm phần lớn.
+- Đây là CPU máy chủ, không phải điện thoại; MobileNet trên điện thoại thường chạy qua TFLite (XNNPACK) với kernel
+  depthwise tối ưu riêng — chưa đo ở đây.
+
 ### 5.3 Minh hoạ trực quan sự khác nhau giữa 3 layer (`visualize.py`)
 
 | Hình | Cho thấy điều gì |
