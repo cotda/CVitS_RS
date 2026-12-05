@@ -146,6 +146,8 @@ def build_steps(model: str, steps: list[str], epochs: int | None, ckpt_root: str
             cmds.append(f"python -m src.diagnose --model {model} --data-dir {DATA_DIR}")
         elif step == "vissmoke":  # chạy thử visualize trên ảnh ngẫu nhiên, không cần dữ liệu -> lỗi lộ ra ngay
             cmds.append(f"python -m src.visualize --models {' '.join(names)} --smoke" + ckpt_arg)
+        elif step == "speedcpu":  # đo tốc độ trên CPU (ẩn GPU, float32), không cần dữ liệu
+            cmds.append(f"python -m src.speed_cpu --models {' '.join(names)}" + ckpt_arg)
         elif step in ("evaluate", "visualize"):
             cmds.append(f"python -m src.{step} --models {' '.join(names)} --data-dir {DATA_DIR}" + ckpt_arg)
         else:
@@ -188,7 +190,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Đẩy lần chạy Phần 01 lên Kaggle")
     p.add_argument("--model", required=True)
     p.add_argument("--steps", default="dryrun,train,diagnose",
-                   help="Các bước, cách nhau bằng dấu phẩy: dryrun, train, diagnose, evaluate")
+                   help="Các bước, cách nhau bằng dấu phẩy: dryrun, train, diagnose, evaluate, visualize, vissmoke, speedcpu")
     p.add_argument("--epochs", type=int, default=None, help="Ghi đè số epoch")
     p.add_argument("--token-file", default=None)
     p.add_argument("--wait", action="store_true", help="Chờ chạy xong rồi tải output về")
@@ -196,6 +198,7 @@ def main() -> None:
     p.add_argument("--token-key", default=None, help="Tên token trong file khi file chứa nhiều tài khoản")
     p.add_argument("--dataset", action="append", default=[],
                    help="Dataset Kaggle gắn vào kernel (user/slug), ví dụ chứa checkpoint; lặp lại được")
+    p.add_argument("--cpu", action="store_true", help="Kernel chỉ dùng CPU (không gắn GPU), ví dụ cho bước speedcpu")
     args = p.parse_args()
 
     load_token(args.token_file, args.token_key)
@@ -216,7 +219,7 @@ def main() -> None:
         "language": "python",
         "kernel_type": "script",
         "is_private": True,
-        "enable_gpu": True,
+        "enable_gpu": not args.cpu,
         "enable_tpu": False,
         "enable_internet": True,
         "dataset_sources": args.dataset,
@@ -227,8 +230,9 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         Path(tmp, "run.py").write_text(runner, encoding="utf-8")
         Path(tmp, "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
-        print(f"Đẩy {kernel_id} | commit {commit[:7]} | các bước: {steps}")
-        print(kaggle("kernels", "push", "-p", tmp, "--accelerator", ACCELERATOR))
+        print(f"Đẩy {kernel_id} ({'CPU' if args.cpu else 'GPU'}) | commit {commit[:7]} | các bước: {steps}")
+        accel = [] if args.cpu else ["--accelerator", ACCELERATOR]
+        print(kaggle("kernels", "push", "-p", tmp, *accel))
 
     if args.wait:
         status = wait_and_download(kernel_id, slug)
