@@ -1,0 +1,23 @@
+# Dữ liệu & model
+data/
+checkpoints/
+*.h5
+*.keras
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Môi trường / IDE
+.venv/
+venv/
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# Khoá API — KHÔNG BAO GIỜ commit
+kaggle_api.json
+kaggle.json

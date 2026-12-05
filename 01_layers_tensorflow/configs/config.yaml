@@ -1,0 +1,81 @@
+# Cấu hình thí nghiệm Phần 01 — dùng CHUNG cho mọi model để so sánh công bằng.
+# Đường dẫn tương đối tính từ thư mục 01_layers_tensorflow/.
+#
+# NGUYÊN TẮC: chỉ được thay phần `model.<tên model>` giữa các lần chạy.
+# Mọi thứ còn lại (dữ liệu, augmentation, stem, head, optimizer, epoch, seed) giữ nguyên.
+
+seed: 42
+# true = bật tf op determinism + augmentation chạy tuần tự -> tái lập chính xác hơn nhưng CHẬM hơn.
+# Nếu bật thì phải bật cho MỌI model (ảnh hưởng thời gian/epoch).
+deterministic: false
+
+# ---------------- Dữ liệu ----------------
+data:
+  dataset_name: food101
+  num_classes: 20
+  # Danh sách 20 lớp. Để null = lấy 20 lớp đầu tiên theo chỉ số nhãn của tfds.
+  # TODO: chốt danh sách 20 lớp cụ thể (ghi tên vào đây) để kết quả tái lập được.
+  class_names: null
+  img_size: 128
+  batch_size: 64
+  # Food-101 trong tfds có 2 split: train (75.750 ảnh) và validation (25.250 ảnh).
+  #   - TEST  = split "validation" của tfds (nhãn đã được làm sạch thủ công).
+  #   - VAL   = `val_fraction` đầu của split "train" (dùng chọn checkpoint tốt nhất).
+  #   - TRAIN = phần còn lại của split "train" (nhãn có nhiễu — đặc điểm gốc của Food-101).
+  val_fraction: 0.1
+  # >= số ảnh train (20 lớp x ~675 ảnh) -> xáo trộn toàn bộ tập train mỗi epoch.
+  shuffle_buffer: 15000
+  cache: true               # cache ảnh đã resize (uint8) trong RAM, ~0.7 GB cho tập train
+
+# ---------------- Augmentation (giống nhau cho mọi model) ----------------
+# Chạy trong pipeline tf.data, KHÔNG nằm trong model -> không tính vào số tham số
+# và không ảnh hưởng tới tốc độ suy luận.
+augmentation:
+  random_flip: horizontal
+  random_rotation: 0.05     # tỉ lệ của 2*pi (≈ ±18 độ)
+  random_zoom: 0.1
+  random_contrast: 0.1
+
+# ---------------- Model ----------------
+model:
+  stem_filters: 32          # Stem: Conv 3x3 stride 2 -> 64x64x32
+  kernel_size: 3            # kích thước kernel trong khối lõi (dùng chung conv2d / depthwise)
+  dropout: 0.2
+  # Tham số riêng cho từng khối lõi (đọc trong file model tương ứng).
+  depthwise:
+    # Mỗi phần tử: [depth_multiplier, stride]. Kênh ra = kênh vào * depth_multiplier.
+    # Với stem_filters = 32: 32 -> 32 -> 64 -> 64 -> 128 -> 128 kênh, 64x64 -> 16x16.
+    blocks: [[1, 1], [2, 2], [1, 1], [2, 2], [1, 1]]
+  # TODO: conv2d — để so sánh công bằng, dùng CÙNG số khối, CÙNG stride, CÙNG số kênh
+  #       ra mỗi khối như depthwise: filters [32, 64, 64, 128, 128], stride [1, 2, 1, 2, 1].
+  # conv2d:
+  #   blocks: [[32, 1], [64, 2], [64, 1], [128, 2], [128, 1]]
+  # attention:
+  #   num_heads: 4
+  #   key_dim: 32
+  #   num_layers: 2
+  # effnet:
+  #   weights: imagenet
+  #   freeze_backbone: true
+
+# ---------------- Huấn luyện ----------------
+train:
+  epochs: 20
+  optimizer: adamw
+  learning_rate: 1.0e-3     # cố định, không dùng schedule
+  weight_decay: 1.0e-4
+  mixed_precision: true     # T4 hỗ trợ float16 -> nhanh hơn; bật cho MỌI model
+
+# ---------------- Đánh giá ----------------
+eval:
+  speed_batch_size: 1       # đo ms/ảnh với batch 1
+  speed_warmup: 10
+  speed_runs: 100
+  num_misclassified: 25     # số ảnh sai hiển thị trong lưới
+
+# ---------------- Đường dẫn ----------------
+paths:
+  data_dir: data            # thư mục cache của tfds (Kaggle: /kaggle/working/data)
+  checkpoint_dir: checkpoints
+  results_dir: results
+  figures_dir: figures
