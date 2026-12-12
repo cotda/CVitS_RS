@@ -195,6 +195,48 @@ def wait_and_download(kernel_id: str, slug: str, poll_s: int = 60) -> str:
     return status
 
 
+def build_notebook(repo: str, commit: str, steps: list[str], datasets: list[str], slug: str) -> dict:
+    """Notebook .ipynb để TỰ chạy tay trên Kaggle (phiên tương tác thường không bị xếp hàng như khi đẩy qua API).
+
+    Mỗi bước 1 cell; cell cuối nén results/, figures/, checkpoints/ thành /kaggle/working/<slug>_outputs.zip.
+    """
+    proj = "/kaggle/working/repo/01_layers_tensorflow"
+
+    def code(src: str) -> dict:
+        return {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": src}
+
+    inputs = "\n".join(f"   - Add Input → dataset `{d}`" for d in datasets) or "   - (không cần dataset)"
+    cells = [
+        {"cell_type": "markdown", "metadata": {}, "source": "\n".join([
+            f"# FoodAI Phần 01 — `{slug}` (commit `{commit[:7]}`)",
+            "",
+            "Notebook sinh tự động bởi `kaggle/push_kernel.py --export-notebook`. Trước khi chạy:",
+            "1. Settings → Accelerator: **GPU T4**; Internet: **On**",
+            "2. Dữ liệu đầu vào:",
+            inputs,
+            f"3. Run All. Xong thì tải file `{slug}_outputs.zip` ở mục Output (/kaggle/working) về máy.",
+        ])},
+        code("\n".join([
+            f"!git clone -q {repo} /kaggle/working/repo && cd /kaggle/working/repo && git checkout -q {commit} && git log --oneline -1",
+            "!nvidia-smi --query-gpu=name,memory.total --format=csv || echo 'Không có GPU'",
+            "!pip list 2>/dev/null | grep -i -E '^(tensorflow|keras|tensorflow-datasets) '",
+        ])),
+    ]
+    cells += [code(f"!cd {proj} && {cmd}") for cmd in steps]
+    cells.append(code("\n".join([
+        "import shutil, os, tempfile",
+        f"proj = '{proj}'",
+        "tmp = tempfile.mkdtemp()",
+        "for d in ('results', 'figures', 'checkpoints'):",
+        "    if os.path.isdir(f'{proj}/{d}'):",
+        "        shutil.copytree(f'{proj}/{d}', f'{tmp}/{d}')",
+        f"print(shutil.make_archive('/kaggle/working/{slug}_outputs', 'zip', tmp))",
+    ])))
+    return {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+                                          "language_info": {"name": "python"}},
+            "nbformat": 4, "nbformat_minor": 4}
+
+
 def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -211,7 +253,21 @@ def main() -> None:
                    help="Dataset Kaggle gắn vào kernel (user/slug), ví dụ chứa checkpoint; lặp lại được")
     p.add_argument("--vis-tag", default="", help="Hậu tố tên hình của bước visualize (không ghi đè hình cũ)")
     p.add_argument("--cpu", action="store_true", help="Kernel chỉ dùng CPU (không gắn GPU), ví dụ cho bước speedcpu")
+    p.add_argument("--export-notebook", metavar="FILE.ipynb", default=None,
+                   help="Không đẩy lên Kaggle: chỉ xuất notebook để tự import và chạy tay (không cần token)")
     args = p.parse_args()
+
+    if args.export_notebook:
+        repo, commit = repo_info()
+        slug = args.slug or f"foodai-01-{args.model.replace(',', '-')}"
+        steps = build_steps(args.model, args.steps.split(","), args.epochs, "/kaggle/input" if args.dataset else None,
+                            args.vis_tag)
+        out = Path(args.export_notebook)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(build_notebook(repo, commit, steps, args.dataset, slug), ensure_ascii=False, indent=1),
+                       encoding="utf-8")
+        print(f"Đã xuất notebook: {out} | commit {commit[:7]} | {len(steps)} bước")
+        return
 
     load_token(args.token_file, args.token_key)
     user = kaggle_username()
