@@ -29,7 +29,7 @@ Input(128x128x3) -> Stem -> [Khối lõi] -> GlobalAvgPool -> Dropout -> Dense(2
 |-----------------|----------|------|
 | `depthwise` | DepthwiseConv2D | `src/models/depthwise_model.py` (**làm trước**) |
 | `conv2d` | Conv2D (cùng số kênh, stride với depthwise) | `src/models/conv2d_model.py` |
-| `attention` | MultiHeadAttention (patch 4x4 → 256 token, 2 lớp encoder) | `src/models/attention_model.py` |
+| `attention` | Khối Transformer: MultiHeadAttention + MLP (patch 4x4 → 256 token, 2 lớp encoder) | `src/models/attention_model.py` |
 | `separable` (bổ sung) | DepthwiseConv2D + Conv 1x1 (khối MobileNetV1), cùng số kênh, stride | `src/models/separable_model.py` |
 | `effnet` (bonus) | EfficientNetB0 pretrain ImageNet | _TODO_ |
 
@@ -122,11 +122,26 @@ Dữ liệu: `results/results.csv`, `results/eval_<model>.json`.
 |-------|----------|-----------:|------------:|-------------:|----------------:|-----------------:|------------------:|
 | depthwise | DepthwiseConv2D | 36.6% | 5,408 | 8,980 | 21.0s* | 1.47 | **0.094** |
 | conv2d | Conv2D | 50.8% | 287,360 | 290,932 | 22.2s* | 1.55 | 0.107 |
-| attention | MultiHeadAttention | 48.7% | 363,648 | 367,220 | 21.3s* | 2.36 | 0.243 |
+| attention | Khối Transformer (MHA + MLP)‡ | 48.7% | 363,648 | 367,220 | 21.3s* | 2.36 | 0.243 |
 | separable | DepthwiseConv2D + Conv 1x1 | **51.0%** | 37,568 | 41,140 | 19.3s* | 2.12 | 0.145 |
 | effnet (bonus) | EfficientNetB0 (pretrain) | | | | | | |
 
 \* bị pipeline dữ liệu chi phối, không phản ánh tốc độ layer (xem 5.1).
+
+‡ **Model attention so sánh cả một khối Transformer, không chỉ riêng MultiHeadAttention.** Hai model conv có core chỉ
+gồm `Layer → BN → ReLU` lặp lại, còn core của model attention chia tham số như sau:
+
+| Thành phần trong core | Tham số | Tỉ lệ |
+|---|---:|---:|
+| Patch embedding (Conv2D 4x4, stride 4) | 65,664 | 18% |
+| Position embedding | 32,768 | 9% |
+| **MultiHeadAttention x 2** | **132,096** | **36%** |
+| MLP (Dense 128→256→128) x 2 | 131,840 | 36% |
+| LayerNorm x 5 | 1,280 | <1% |
+
+Vì vậy Top-1 48.7% là của cả khối (MHA + MLP + nối tắt + LayerNorm + patch embedding). Các nhận xét về **vùng nhìn
+toàn ảnh** và **chi phí O(N²)** vẫn là của MHA; còn khi so độ chính xác, cần hiểu là đang so với khối Transformer.
+Đường xử lý không gian cũng khác: model conv xử lý ở 64x64 rồi giảm dần, model attention gom ngay về 16x16.
 
 > Điều kiện: Food-101 / 20 lớp / 128x128 / AdamW / lr = 1e-3 cố định / wd = 1e-4 / 20 epoch / batch 64 / seed = 42 / GPU T4.
 
@@ -255,7 +270,7 @@ dưới ~3 điểm chưa đủ để kết luận (đang chạy lặp seed).
 | Grouped Conv2D | Giảm tham số theo g, trộn kênh một phần | Kernel kém tối ưu; nhóm bị cô lập nếu không xáo kênh | Mạng rất rộng (ResNeXt), có kernel tốt |
 | Dilated Conv2D | Vùng nhìn rộng, không thêm tham số, giữ độ phân giải | Chậm hơn; vân lưới | Phân vùng ảnh, dự đoán dày đặc |
 | Residual (Add) | Train được mạng sâu | Gần như không | Mọi mạng sâu |
-| MultiHeadAttention | Nhìn toàn ảnh, trọng số theo nội dung | O(N²), chậm nhất (CPU 6.8 ms/ảnh) | Cần quan hệ xa, nhiều dữ liệu |
+| MultiHeadAttention (trong khối Transformer) | Nhìn toàn ảnh, trọng số theo nội dung | O(N²), chậm nhất (CPU 6.8 ms/ảnh) | Cần quan hệ xa, nhiều dữ liệu |
 
 ### 5.3 Minh hoạ trực quan sự khác nhau giữa 3 layer (`visualize.py`)
 
