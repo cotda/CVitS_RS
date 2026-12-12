@@ -124,7 +124,8 @@ def repo_info() -> tuple[str, str]:
     return url, commit
 
 
-def build_steps(model: str, steps: list[str], epochs: int | None, ckpt_root: str | None = None) -> list[str]:
+def build_steps(model: str, steps: list[str], epochs: int | None, ckpt_root: str | None = None,
+                vis_tag: str = "") -> list[str]:
     """Tạo lệnh cho từng bước.
 
     `model` có thể là danh sách cách nhau bằng dấu phẩy cho evaluate / visualize
@@ -152,7 +153,8 @@ def build_steps(model: str, steps: list[str], epochs: int | None, ckpt_root: str
         elif step == "speedcpu":  # đo tốc độ trên CPU (ẩn GPU, float32), không cần dữ liệu
             cmds.append(f"python -m src.speed_cpu --models {' '.join(names)}" + ckpt_arg)
         elif step in ("evaluate", "visualize"):
-            cmds.append(f"python -m src.{step} --models {' '.join(names)} --data-dir {DATA_DIR}" + ckpt_arg)
+            tag = f" --tag {vis_tag}" if step == "visualize" and vis_tag else ""
+            cmds.append(f"python -m src.{step} --models {' '.join(names)} --data-dir {DATA_DIR}" + ckpt_arg + tag)
         else:
             raise SystemExit(f"Bước không hợp lệ: {step}")
     return cmds
@@ -201,6 +203,7 @@ def main() -> None:
     p.add_argument("--token-key", default=None, help="Tên token trong file khi file chứa nhiều tài khoản")
     p.add_argument("--dataset", action="append", default=[],
                    help="Dataset Kaggle gắn vào kernel (user/slug), ví dụ chứa checkpoint; lặp lại được")
+    p.add_argument("--vis-tag", default="", help="Hậu tố tên hình của bước visualize (không ghi đè hình cũ)")
     p.add_argument("--cpu", action="store_true", help="Kernel chỉ dùng CPU (không gắn GPU), ví dụ cho bước speedcpu")
     args = p.parse_args()
 
@@ -210,7 +213,8 @@ def main() -> None:
     slug = args.slug or f"foodai-01-{args.model.replace(',', '-')}"
     kernel_id = f"{user}/{slug}"
     # Có gắn dataset -> tìm checkpoint trong /kaggle/input; không thì dùng checkpoints/ của chính lần chạy
-    steps = build_steps(args.model, args.steps.split(","), args.epochs, "/kaggle/input" if args.dataset else None)
+    steps = build_steps(args.model, args.steps.split(","), args.epochs, "/kaggle/input" if args.dataset else None,
+                        args.vis_tag)
 
     runner = (RUNNER_TEMPLATE.replace("__REPO__", repo)
               .replace("__COMMIT__", commit)
