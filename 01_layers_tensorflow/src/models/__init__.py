@@ -14,6 +14,7 @@ import tensorflow as tf
 
 from .attention_model import build_attention_model
 from .conv2d_model import build_conv2d_model
+from .deep_models import build_plain_deep_model, build_residual_deep_model
 from .depthwise_model import build_depthwise_model
 from .dilated_model import build_dilated_model
 from .grouped_model import build_grouped_model
@@ -31,6 +32,9 @@ MODEL_REGISTRY: dict[str, Callable[[dict], tf.keras.Model]] = {
     "sepconv2d": build_sepconv2d_model,  # layer SeparableConv2D có sẵn của Keras
     "dilated": build_dilated_model,      # Conv2D(dilation_rate=d)
     "residual": build_residual_model,    # Conv2D + nối tắt Add
+    # Mạng sâu 18 khối: chỉ khác có / không có nối tắt -> thấy lợi ích của residual khi mạng sâu
+    "plain_deep": build_plain_deep_model,
+    "residual_deep": build_residual_deep_model,
     # TODO: "effnet": build_effnet_model,       (src/models/effnet_model.py — EfficientNetB0 pretrain)
 }
 
