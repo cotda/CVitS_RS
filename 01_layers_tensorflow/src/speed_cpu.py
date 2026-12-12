@@ -36,6 +36,7 @@ import tensorflow as tf  # noqa: E402
 
 from . import utils  # noqa: E402
 from .evaluate import measure_inference_speed  # noqa: E402
+from .models.common import count_macs  # noqa: E402
 from .models import get_model  # noqa: E402 — import models cũng đăng ký layer tuỳ biến
 
 
@@ -58,38 +59,6 @@ def cpu_info() -> dict:
     return {"cpu": name, "logical_cores": os.cpu_count()}
 
 
-def count_macs(model: tf.keras.Model) -> dict[str, int]:
-    """Đếm phép nhân-cộng (MAC) cho 1 ảnh của các layer Conv2D (kể cả groups, dilation) / DepthwiseConv2D /
-    SeparableConv2D / Dense.
-
-    Bỏ qua BN, ReLU, pooling (không đáng kể so với conv). Không áp dụng cho attention
-    (phần matmul của attention không nằm trong các layer này).
-    """
-    macs = {"stem": 0, "core": 0, "head": 0}
-    for layer in model.layers:
-        if isinstance(layer, tf.keras.layers.SeparableConv2D):  # depthwise k x k rồi pointwise 1x1
-            _, h, w, c_out = layer.output.shape
-            kh, kw = layer.kernel_size
-            c_mid = layer.input.shape[-1] * layer.depth_multiplier
-            n = h * w * (kh * kw * c_mid + c_mid * c_out)
-        elif isinstance(layer, tf.keras.layers.DepthwiseConv2D):  # kiểm trước Conv2D cho chắc
-            _, h, w, c_out = layer.output.shape
-            kh, kw = layer.kernel_size
-            n = h * w * kh * kw * c_out  # mỗi kênh ra chỉ nhìn 1 kênh vào
-        elif isinstance(layer, tf.keras.layers.Conv2D):  # dilation không đổi số MAC; groups chia đều
-            _, h, w, c_out = layer.output.shape
-            kh, kw = layer.kernel_size
-            n = h * w * kh * kw * layer.input.shape[-1] * c_out // layer.groups
-        elif isinstance(layer, tf.keras.layers.Dense):
-            n = int(np.prod(layer.input.shape[1:])) * layer.units
-        else:
-            continue
-        part = "stem" if layer.name.startswith("stem_") else "head" if layer.name.startswith("head_") else "core"
-        macs[part] += int(n)
-    macs["total"] = sum(macs.values())
-    return macs
-
-
 def load_float32(name: str, ckpt: Path, cfg: dict) -> tuple[tf.keras.Model, float]:
     """Dựng model float32 và chép trọng số từ checkpoint (lưu ở mixed_float16).
 
@@ -97,7 +66,7 @@ def load_float32(name: str, ckpt: Path, cfg: dict) -> tuple[tf.keras.Model, floa
         (model float32, sai khác lớn nhất của xác suất so với model gốc trên 1 batch ngẫu nhiên)
     """
     tf.keras.mixed_precision.set_global_policy("mixed_float16")
-    src = tf.keras.models.load_model(ckpt)
+    src = tf.keras.models.load_model(ckpt, compile=False)
     tf.keras.mixed_precision.set_global_policy("float32")
     model = get_model(name, cfg)
     model.set_weights(src.get_weights())  # cùng kiến trúc -> cùng thứ tự trọng số

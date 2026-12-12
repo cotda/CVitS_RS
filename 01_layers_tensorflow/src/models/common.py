@@ -113,3 +113,40 @@ def count_params_by_part(model: tf.keras.Model) -> dict[str, int]:
     parts["trainable"] = _n_weights(model.trainable_weights)
     parts["non_trainable"] = _n_weights(model.non_trainable_weights)
     return parts
+
+
+def count_macs(model: tf.keras.Model) -> dict[str, int]:
+    """Đếm phép nhân-cộng (MAC) cho 1 ảnh của các layer Conv2D (kể cả groups, dilation) / DepthwiseConv2D /
+    SeparableConv2D / Conv2DTranspose / Dense.
+
+    Bỏ qua BN, ReLU, pooling (không đáng kể so với conv). Không áp dụng cho attention
+    (phần matmul của attention không nằm trong các layer này).
+    """
+    macs = {"stem": 0, "core": 0, "head": 0}
+    for layer in model.layers:
+        if isinstance(layer, tf.keras.layers.Conv2DTranspose):  # mỗi pixel VÀO rải k x k x C_out lên ảnh ra
+            _, h, w, c_in = layer.input.shape
+            kh, kw = layer.kernel_size
+            n = h * w * kh * kw * c_in * layer.filters
+        elif isinstance(layer, tf.keras.layers.SeparableConv2D):  # depthwise k x k rồi pointwise 1x1
+            _, h, w, c_out = layer.output.shape
+            kh, kw = layer.kernel_size
+            c_mid = layer.input.shape[-1] * layer.depth_multiplier
+            n = h * w * (kh * kw * c_mid + c_mid * c_out)
+        elif isinstance(layer, tf.keras.layers.DepthwiseConv2D):  # kiểm trước Conv2D cho chắc
+            _, h, w, c_out = layer.output.shape
+            kh, kw = layer.kernel_size
+            n = h * w * kh * kw * c_out  # mỗi kênh ra chỉ nhìn 1 kênh vào
+        elif isinstance(layer, tf.keras.layers.Conv2D):  # dilation không đổi số MAC; groups chia đều
+            _, h, w, c_out = layer.output.shape
+            kh, kw = layer.kernel_size
+            n = h * w * kh * kw * layer.input.shape[-1] * c_out // layer.groups
+        elif isinstance(layer, tf.keras.layers.Dense):
+            n = int(np.prod(layer.input.shape[1:])) * layer.units
+        else:
+            continue
+        part = ("stem" if layer.name.startswith("stem_") else "head" if layer.name.startswith("head_")
+                else "decoder" if layer.name.startswith("dec_") else "core")  # decoder: chỉ có ở autoencoder
+        macs[part] = macs.get(part, 0) + int(n)
+    macs["total"] = sum(macs.values())
+    return macs

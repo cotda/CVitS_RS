@@ -64,6 +64,7 @@ model:
     # plain_deep / residual_deep: 3 mức kênh, mỗi mức blocks_per_stage khối Conv 3x3 (khối đầu mức 2, 3 stride 2)
     stage_filters: [32, 64, 128]
     blocks_per_stage: 6     # -> 18 khối (conv2d có 5)
+  # --- Đợt 3: maxpool (thu nhỏ bằng MaxPooling2D) dùng chung `conv2d.blocks`, không có tham số riêng.
   attention:
     # Stem 64x64x32 -> patch 4x4 -> 16x16 = 256 token, mỗi token 128 chiều
     # (cùng độ phân giải 16x16 và 128 kênh như đầu ra khối lõi depthwise).
@@ -77,6 +78,14 @@ model:
   # effnet:
   #   weights: imagenet
   #   freeze_backbone: true
+
+
+# ---------------- Thí nghiệm B: autoencoder (src/train_ae.py) ----------------
+# Encoder = model conv2d; decoder phóng to 3 lần (16 -> 32 -> 64 -> 128). Dùng chung mục train (epoch, lr, ...).
+autoencoder:
+  decoder_filters: [64, 32, 16]     # số kênh sau mỗi bước phóng to
+  upsample_interpolation: nearest   # UpSampling2D: nearest (lặp pixel, mặc định của Keras) | bilinear
+  n_show: 6                         # số ảnh trong hình so sánh tái tạo
 
 # ---------------- Huấn luyện ----------------
 train:

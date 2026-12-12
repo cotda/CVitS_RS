@@ -152,6 +152,10 @@ def build_steps(model: str, steps: list[str], epochs: int | None, ckpt_root: str
             cmds.append(f"python -m src.diagnose --model {names[0]} --data-dir {DATA_DIR}")
         elif step == "vissmoke":  # chạy thử visualize trên ảnh ngẫu nhiên, không cần dữ liệu -> lỗi lộ ra ngay
             cmds.append(f"python -m src.visualize --models {' '.join(names)} --smoke" + ckpt_arg)
+        elif step in ("aedry", "trainae"):  # thí nghiệm B (autoencoder): luôn chạy 2 model cùng nhau
+            ae = " ".join(names) if override else "ae_transpose ae_upsample"
+            cmds.append(f"python -m src.train_ae --models {ae}" + (" --dry-run" if step == "aedry" else
+                        f" --data-dir {DATA_DIR}" + (f" --epochs {epochs}" if epochs else "")))
         elif step == "speedcpu":  # đo tốc độ trên CPU (ẩn GPU, float32), không cần dữ liệu
             cmds.append(f"python -m src.speed_cpu --models {' '.join(names)}" + ckpt_arg)
         elif step in ("evaluate", "visualize"):
