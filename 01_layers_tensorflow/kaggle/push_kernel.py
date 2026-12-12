@@ -143,8 +143,10 @@ def build_steps(model: str, steps: list[str], epochs: int | None, ckpt_root: str
             raise SystemExit(f"Bước '{step}' chỉ nhận 1 model, nhận được: {names}")
         if step == "dryrun":  # build + lưu/load model, không cần dữ liệu -> lỗi model lộ ra ngay
             cmds.append(f"python -m src.train --model {names[0]} --dry-run")
-        elif step == "train":
-            cmds.append(f"python -m src.train --model {names[0]} --data-dir {DATA_DIR}"
+        elif step == "train":  # tên <model>_s<seed> -> lặp lại thí nghiệm với seed khác
+            m = re.fullmatch(r"(.+)_s(\d+)", names[0])
+            model_arg = f"{m.group(1)} --seed {m.group(2)}" if m else names[0]
+            cmds.append(f"python -m src.train --model {model_arg} --data-dir {DATA_DIR}"
                         + (f" --epochs {epochs}" if epochs else ""))
         elif step == "diagnose":
             cmds.append(f"python -m src.diagnose --model {names[0]} --data-dir {DATA_DIR}")

@@ -25,6 +25,7 @@ so sánh được với nhau.
 from __future__ import annotations
 
 import argparse
+import re
 import time
 from pathlib import Path
 
@@ -37,10 +38,19 @@ from .models.common import count_params_by_part
 MODEL_CHOICES = ["conv2d", "depthwise", "separable", "attention", "grouped", "sepconv2d", "dilated", "residual", "plain_deep", "residual_deep", "effnet"]
 
 
+def _model_name(name: str) -> str:
+    """Tên model hợp lệ: một trong MODEL_CHOICES, hoặc <model>_s<seed> (checkpoint của lần lặp seed)."""
+    base = re.sub(r"_s\d+$", "", name)
+    if base not in MODEL_CHOICES:
+        raise argparse.ArgumentTypeError(f"'{name}' không hợp lệ. Có: {MODEL_CHOICES} (hoặc <model>_s<seed>)")
+    return name
+
+
 def parse_args() -> argparse.Namespace:
     """Đọc tham số dòng lệnh."""
     parser = argparse.ArgumentParser(description="Đánh giá các model của Phần 01 trên tập test")
-    parser.add_argument("--models", nargs="+", required=True, choices=MODEL_CHOICES, help="Các model cần đánh giá")
+    parser.add_argument("--models", nargs="+", required=True, type=_model_name,
+                        help="Các model cần đánh giá; lần lặp seed viết <model>_s<seed> (vd conv2d_s1)")
     parser.add_argument("--config", default="configs/config.yaml", help="Đường dẫn file config")
     parser.add_argument("--checkpoint-dir", default=None, help="Thư mục chứa <model>.keras, tìm SAU paths.checkpoint_dir (vd /kaggle/input)")
     parser.add_argument("--data-dir", default=None, help="Ghi đè paths.data_dir")

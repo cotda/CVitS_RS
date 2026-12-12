@@ -46,6 +46,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--epochs", type=int, default=None, help="Ghi đè số epoch (để chạy thử)")
     parser.add_argument("--data-dir", default=None, help="Ghi đè paths.data_dir (ví dụ /kaggle/working/data)")
     parser.add_argument("--dry-run", action="store_true", help="Chỉ build model + in số tham số, không train")
+    parser.add_argument("--seed", type=int, default=None,
+                        help="Ghi đè seed (lặp lại thí nghiệm). Kết quả lưu tên <model>_s<seed> để không ghi đè lần chính")
     return parser.parse_args()
 
 
@@ -104,13 +106,15 @@ def setup(cfg: dict) -> None:
         Path(cfg["paths"][key]).mkdir(parents=True, exist_ok=True)
 
 
-def train(model_name: str, cfg: dict) -> dict:
+def train(model_name: str, cfg: dict, run_name: str | None = None) -> dict:
     """Train một model và trả về tóm tắt kết quả.
 
     Returns:
         dict gồm: model, params, epochs, epoch_times_s, mean_epoch_time_s,
         best_val_accuracy, best_epoch, history, env, config, ...
+    `run_name`: tên dùng cho file đầu ra (mặc định = model_name; khi lặp seed: <model>_s<seed>).
     """
+    run_name = run_name or model_name
     setup(cfg)
     tcfg, paths = cfg["train"], cfg["paths"]
 
@@ -121,7 +125,7 @@ def train(model_name: str, cfg: dict) -> dict:
     model = get_model(model_name, cfg)
     model.summary()
     params = count_params_by_part(model)
-    _print_params(model_name, params)
+    _print_params(run_name, params)
 
     model.compile(
         optimizer=build_optimizer(tcfg),
@@ -130,7 +134,7 @@ def train(model_name: str, cfg: dict) -> dict:
     )
 
     # 3. Train
-    timer_cb, callbacks = build_callbacks(model_name, cfg)
+    timer_cb, callbacks = build_callbacks(run_name, cfg)
     history = model.fit(
         train_ds,
         validation_data=val_ds,
@@ -143,7 +147,9 @@ def train(model_name: str, cfg: dict) -> dict:
     hist = {k: [float(v) for v in vals] for k, vals in history.history.items()}
     best_idx = int(np.argmax(hist["val_accuracy"]))
     summary = {
-        "model": model_name,
+        "model": run_name,
+        "base_model": model_name,
+        "seed": cfg["seed"],
         "params": params,
         "epochs": tcfg["epochs"],
         "epoch_times_s": timer_cb.epoch_times,
@@ -161,8 +167,8 @@ def train(model_name: str, cfg: dict) -> dict:
         },
         "config": cfg,
     }
-    utils.save_json(summary, Path(paths["results_dir"]) / f"history_{model_name}.json")
-    utils.plot_history(hist, model_name, paths["figures_dir"])
+    utils.save_json(summary, Path(paths["results_dir"]) / f"history_{run_name}.json")
+    utils.plot_history(hist, run_name, paths["figures_dir"])
     return summary
 
 
@@ -207,7 +213,11 @@ def main() -> None:
         dry_run(args.model, cfg)
         return
 
-    s = train(args.model, cfg)
+    run_name = None
+    if args.seed is not None and args.seed != cfg["seed"]:
+        cfg["seed"] = args.seed
+        run_name = f"{args.model}_s{args.seed}"
+    s = train(args.model, cfg, run_name)
     print(
         f"\n[{s['model']}] xong {s['epochs']} epoch | "
         f"best val_acc = {s['best_val_accuracy']:.4f} (epoch {s['best_epoch']}) | "
