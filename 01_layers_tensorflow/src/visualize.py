@@ -32,8 +32,8 @@ import tensorflow as tf
 
 from . import data, models, utils  # noqa: F401 — import models để đăng ký layer tuỳ biến trước khi load_model
 
-MODEL_CHOICES = ["conv2d", "depthwise", "separable", "attention", "effnet"]
-LABELS = {"depthwise": "DepthwiseConv2D", "conv2d": "Conv2D", "separable": "Depthwise + Conv 1x1", "attention": "MultiHeadAttention", "effnet": "EfficientNetB0"}
+MODEL_CHOICES = ["conv2d", "depthwise", "separable", "attention", "grouped", "sepconv2d", "dilated", "residual", "effnet"]
+LABELS = {"depthwise": "DepthwiseConv2D", "conv2d": "Conv2D", "separable": "Depthwise + Conv 1x1", "attention": "MultiHeadAttention", "grouped": "Grouped Conv2D (g=4)", "sepconv2d": "SeparableConv2D", "dilated": "Dilated Conv2D (d=2)", "residual": "Conv2D + Residual", "effnet": "EfficientNetB0"}
 
 
 def parse_args() -> argparse.Namespace:
@@ -44,6 +44,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--data-dir", default=None, help="Ghi đè paths.data_dir")
     parser.add_argument("--n-images", type=int, default=8, help="Số ảnh trong hình dự đoán")
     parser.add_argument("--n-erf", type=int, default=64, help="Số ảnh lấy trung bình cho receptive field")
+    parser.add_argument("--tag", default="",
+                        help="Hậu tố tên file đầu ra (vd 'dot2' -> receptive_field_dot2.png) để không ghi đè hình cũ")
     parser.add_argument("--smoke", action="store_true",
                         help="Chạy thử trên ảnh ngẫu nhiên, không cần dữ liệu (kiểm tra code trước khi tải Food-101)")
     return parser.parse_args()
@@ -66,7 +68,8 @@ def pick_images(test_ds: tf.data.Dataset, n: int, distinct: bool) -> tuple[np.nd
 
 
 # --------------------------------------------------------------------------- 1. dự đoán
-def plot_predictions(models_: dict, images: np.ndarray, labels: np.ndarray, class_names: list[str], out: Path) -> Path:
+def plot_predictions(models_: dict, images: np.ndarray, labels: np.ndarray, class_names: list[str], out: Path,
+                     suffix: str = "") -> Path:
     import matplotlib.pyplot as plt
 
     probs = {m: model(images, training=False).numpy() for m, model in models_.items()}
@@ -89,7 +92,7 @@ def plot_predictions(models_: dict, images: np.ndarray, labels: np.ndarray, clas
                 ax.set_title(LABELS.get(m, m), fontsize=11, fontweight="bold")
     fig.suptitle("Top-3 dự đoán của từng model trên cùng ảnh test (xanh = đúng, đỏ = top-1 sai)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.97))  # chừa chỗ cho tiêu đề, tránh đè lên tên cột
-    path = out / "predictions_grid.png"
+    path = out / f"predictions_grid{suffix}.png"
     fig.savefig(path, dpi=110)
     plt.close(fig)
     return path
@@ -134,7 +137,7 @@ def area_for_mass(erf: np.ndarray, mass: float = 0.9) -> float:
     return 100.0 * k / v.size
 
 
-def plot_receptive_fields(models_: dict, images: np.ndarray, out: Path) -> tuple[Path, dict]:
+def plot_receptive_fields(models_: dict, images: np.ndarray, out: Path, suffix: str = "") -> tuple[Path, dict]:
     import matplotlib.pyplot as plt
     from matplotlib.colors import PowerNorm
 
@@ -151,7 +154,7 @@ def plot_receptive_fields(models_: dict, images: np.ndarray, out: Path) -> tuple
         ax.axis("off")
     fig.colorbar(im, ax=axes[0].tolist(), shrink=0.8, label="|gradient| chuẩn hoá (thang nén gamma 0.3)")
     fig.suptitle("Vùng ảnh ảnh hưởng tới điểm GIỮA feature map cuối (+) — effective receptive field", fontsize=12)
-    path = out / "receptive_field.png"
+    path = out / f"receptive_field{suffix}.png"
     fig.savefig(path, dpi=110, bbox_inches="tight")
     plt.close(fig)
     return path, areas
@@ -239,14 +242,15 @@ def main() -> None:
         images, labels = pick_images(test_ds, args.n_images, distinct=True)
         erf_images, _ = pick_images(test_ds, args.n_erf, distinct=False)
 
-    print("Đã lưu:", plot_predictions(models_, images, labels, class_names, out), flush=True)
-    path, areas = plot_receptive_fields(models_, erf_images, out)
+    suffix = f"_{args.tag}" if args.tag else ""
+    print("Đã lưu:", plot_predictions(models_, images, labels, class_names, out, suffix), flush=True)
+    path, areas = plot_receptive_fields(models_, erf_images, out, suffix)
     print("Đã lưu:", path, "| % diện tích chứa 90% ảnh hưởng:", {m: round(a, 1) for m, a in areas.items()}, flush=True)
 
     if "attention" in models_:
         print("Đã lưu:", plot_attention_maps(models_["attention"], images[:4], labels[:4], class_names, out), flush=True)
     if not args.smoke:
-        utils.save_json({"receptive_field_area_90pct": areas}, Path(cfg["paths"]["results_dir"]) / "visualize_summary.json")
+        utils.save_json({"receptive_field_area_90pct": areas}, Path(cfg["paths"]["results_dir"]) / f"visualize_summary{suffix}.json")
 
 
 if __name__ == "__main__":

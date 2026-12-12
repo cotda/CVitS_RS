@@ -59,21 +59,27 @@ def cpu_info() -> dict:
 
 
 def count_macs(model: tf.keras.Model) -> dict[str, int]:
-    """Đếm phép nhân-cộng (MAC) cho 1 ảnh của các layer Conv2D / DepthwiseConv2D / Dense.
+    """Đếm phép nhân-cộng (MAC) cho 1 ảnh của các layer Conv2D (kể cả groups, dilation) / DepthwiseConv2D /
+    SeparableConv2D / Dense.
 
     Bỏ qua BN, ReLU, pooling (không đáng kể so với conv). Không áp dụng cho attention
     (phần matmul của attention không nằm trong các layer này).
     """
     macs = {"stem": 0, "core": 0, "head": 0}
     for layer in model.layers:
-        if isinstance(layer, tf.keras.layers.DepthwiseConv2D):  # kiểm trước vì là lớp con của Conv2D
+        if isinstance(layer, tf.keras.layers.SeparableConv2D):  # depthwise k x k rồi pointwise 1x1
+            _, h, w, c_out = layer.output.shape
+            kh, kw = layer.kernel_size
+            c_mid = layer.input.shape[-1] * layer.depth_multiplier
+            n = h * w * (kh * kw * c_mid + c_mid * c_out)
+        elif isinstance(layer, tf.keras.layers.DepthwiseConv2D):  # kiểm trước Conv2D cho chắc
             _, h, w, c_out = layer.output.shape
             kh, kw = layer.kernel_size
             n = h * w * kh * kw * c_out  # mỗi kênh ra chỉ nhìn 1 kênh vào
-        elif isinstance(layer, tf.keras.layers.Conv2D):
+        elif isinstance(layer, tf.keras.layers.Conv2D):  # dilation không đổi số MAC; groups chia đều
             _, h, w, c_out = layer.output.shape
             kh, kw = layer.kernel_size
-            n = h * w * kh * kw * layer.input.shape[-1] * c_out
+            n = h * w * kh * kw * layer.input.shape[-1] * c_out // layer.groups
         elif isinstance(layer, tf.keras.layers.Dense):
             n = int(np.prod(layer.input.shape[1:])) * layer.units
         else:
@@ -119,10 +125,15 @@ def main() -> None:
         ckpt = utils.find_checkpoint(ckpt_root, name)
         model, diff = load_float32(name, ckpt, cfg)
         print(f"\n===== {name} ({ckpt}) | sai khác xác suất so với checkpoint gốc: {diff:.2e} =====", flush=True)
-        speed = {
-            f"bs{b}": measure_inference_speed(model, cfg["data"]["img_size"], b, e["speed_warmup"], e["speed_runs"])
-            for b in e["speed_batch_sizes"]
-        }
+        try:
+            speed = {
+                f"bs{b}": measure_inference_speed(model, cfg["data"]["img_size"], b, e["speed_warmup"], e["speed_runs"])
+                for b in e["speed_batch_sizes"]
+            }
+        except Exception as err:  # vd một số phép (grouped conv) có thể chưa có kernel CPU trong bản TF này
+            print(f"!!! {name}: không đo được trên CPU — {type(err).__name__}: {str(err)[:300]}", flush=True)
+            results[name] = {"checkpoint": str(ckpt), "macs": count_macs(model), "error": f"{type(err).__name__}: {str(err)[:300]}"}
+            continue
         results[name] = {"checkpoint": str(ckpt), "max_prob_diff_vs_ckpt": diff, "macs": count_macs(model), "speed": speed}
         print(" | ".join(f"{k}: {v['median_ms_per_img']:.3f} ms/ảnh (std {v['std_ms_per_img']:.3f})" for k, v in speed.items()),
               flush=True)
@@ -131,10 +142,11 @@ def main() -> None:
     utils.save_json({"device": info, "dtype": "float32", "results": results}, out)
 
     print("\n===== TỔNG HỢP (CPU, float32) =====")
-    keys = list(next(iter(results.values()))["speed"])
+    keys = [f"bs{b}" for b in e["speed_batch_sizes"]]
     print(f"{'model':<11}{'MAC/ảnh':>14}" + "".join(f"{'ms/ảnh ' + k:>16}" for k in keys))
     for name, r in results.items():
-        print(f"{name:<11}{r['macs']['total']:>14,}" + "".join(f"{r['speed'][k]['median_ms_per_img']:>16.3f}" for k in keys))
+        cells = "".join(f"{r['speed'][k]['median_ms_per_img']:>16.3f}" if "speed" in r else f"{'lỗi':>16}" for k in keys)
+        print(f"{name:<11}{r['macs']['total']:>14,}" + cells)
     print(f"Đã lưu: {out}")
 
 

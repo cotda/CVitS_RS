@@ -54,6 +54,12 @@ model:
     # Depthwise + Conv 1x1 (MobileNetV1). Mỗi phần tử: [filters, stride] — DepthwiseConv2D stride s
     # (depth_multiplier 1) rồi Conv 1x1 ra `filters` kênh. CÙNG số khối / stride / kênh ra như conv2d.
     blocks: [[32, 1], [64, 2], [64, 1], [128, 2], [128, 1]]
+  # --- Đợt 2: biến thể của Conv2D. Cả 4 dùng CHUNG `conv2d.blocks` (số kênh, stride) -> chỉ khác 1 yếu tố.
+  grouped:
+    groups: 4               # Conv2D(groups=4): 1 = Conv2D thường, C_in = depthwise. Phải chia hết 32/64/128
+  dilated:
+    dilation_rate: 2        # chỉ áp ở khối stride 1 (Keras không cho stride > 1 cùng dilation > 1)
+  # sepconv2d (SeparableConv2D có sẵn) và residual (nối tắt Add) không có tham số riêng.
   attention:
     # Stem 64x64x32 -> patch 4x4 -> 16x16 = 256 token, mỗi token 128 chiều
     # (cùng độ phân giải 16x16 và 128 kênh như đầu ra khối lõi depthwise).

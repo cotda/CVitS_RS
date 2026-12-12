@@ -15,13 +15,22 @@ import tensorflow as tf
 from .attention_model import build_attention_model
 from .conv2d_model import build_conv2d_model
 from .depthwise_model import build_depthwise_model
+from .dilated_model import build_dilated_model
+from .grouped_model import build_grouped_model
+from .residual_model import build_residual_model
 from .separable_model import build_separable_model
+from .sepconv2d_model import build_sepconv2d_model
 
 MODEL_REGISTRY: dict[str, Callable[[dict], tf.keras.Model]] = {
     "depthwise": build_depthwise_model,
     "conv2d": build_conv2d_model,
     "attention": build_attention_model,
     "separable": build_separable_model,  # depthwise + Conv 1x1 (thí nghiệm bổ sung)
+    # Đợt 2: 4 biến thể của Conv2D, CÙNG số khối / stride / số kênh, mỗi model đổi đúng 1 yếu tố
+    "grouped": build_grouped_model,      # Conv2D(groups=g)
+    "sepconv2d": build_sepconv2d_model,  # layer SeparableConv2D có sẵn của Keras
+    "dilated": build_dilated_model,      # Conv2D(dilation_rate=d)
+    "residual": build_residual_model,    # Conv2D + nối tắt Add
     # TODO: "effnet": build_effnet_model,       (src/models/effnet_model.py — EfficientNetB0 pretrain)
 }
 
