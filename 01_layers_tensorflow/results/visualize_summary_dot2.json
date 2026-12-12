@@ -1,0 +1,9 @@
+{
+  "receptive_field_area_90pct": {
+    "conv2d": 7.159423828125,
+    "grouped": 7.2265625,
+    "sepconv2d": 7.48291015625,
+    "dilated": 20.80078125,
+    "residual": 6.512451171875
+  }
+}

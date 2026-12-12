@@ -19,49 +19,23 @@
       "speed": {
         "bs1": {
           "batch_size": 1,
-          "mean_ms_per_img": 2.856722490012089,
-          "median_ms_per_img": 2.83882199994423,
-          "std_ms_per_img": 0.19069840002194013,
-          "images_per_s": 352.2587890398361
+          "mean_ms_per_img": 2.9220832400096697,
+          "median_ms_per_img": 2.8965169999537466,
+          "std_ms_per_img": 0.21495404003545635,
+          "images_per_s": 345.2422340403901
         },
         "bs64": {
           "batch_size": 64,
-          "mean_ms_per_img": 1.25481847609354,
-          "median_ms_per_img": 1.2202650000006088,
-          "std_ms_per_img": 0.09895292705309595,
-          "images_per_s": 819.4941262754411
-        }
-      }
-    },
-    "conv2d": {
-      "checkpoint": "/kaggle/input/datasets/kaggleolap/foodai-01-checkpoints/conv2d.keras",
-      "max_prob_diff_vs_ckpt": 0.0003688335418701172,
-      "macs": {
-        "stem": 3538944,
-        "core": 150994944,
-        "head": 2560,
-        "total": 154536448
-      },
-      "speed": {
-        "bs1": {
-          "batch_size": 1,
-          "mean_ms_per_img": 4.459657639997658,
-          "median_ms_per_img": 4.438318500092464,
-          "std_ms_per_img": 0.2514174916485142,
-          "images_per_s": 225.31055398101034
-        },
-        "bs64": {
-          "batch_size": 64,
-          "mean_ms_per_img": 2.252465030312507,
-          "median_ms_per_img": 2.199433906248771,
-          "std_ms_per_img": 0.15309213714110595,
-          "images_per_s": 454.6624461680428
+          "mean_ms_per_img": 1.2769323514065434,
+          "median_ms_per_img": 1.2379368203134788,
+          "std_ms_per_img": 0.10627371995635451,
+          "images_per_s": 807.795667428951
         }
       }
     },
     "separable": {
-      "checkpoint": "checkpoints/separable.keras",
-      "max_prob_diff_vs_ckpt": 5.4642558097839355e-05,
+      "checkpoint": "/kaggle/input/datasets/kaggleolap/foodai-01-checkpoints/separable.keras",
+      "max_prob_diff_vs_ckpt": 5.53671270608902e-05,
       "macs": {
         "stem": 3538944,
         "core": 19283968,
@@ -71,17 +45,173 @@
       "speed": {
         "bs1": {
           "batch_size": 1,
-          "mean_ms_per_img": 4.384622999996282,
-          "median_ms_per_img": 4.373524500010717,
-          "std_ms_per_img": 0.25080104310195284,
-          "images_per_s": 228.6485419248365
+          "mean_ms_per_img": 4.371044559970869,
+          "median_ms_per_img": 4.345793500078798,
+          "std_ms_per_img": 0.2657496292562266,
+          "images_per_s": 230.1075741362004
         },
         "bs64": {
           "batch_size": 64,
-          "mean_ms_per_img": 1.6808790234374626,
-          "median_ms_per_img": 1.5760976171890206,
-          "std_ms_per_img": 0.2186405132116645,
-          "images_per_s": 634.478467002257
+          "mean_ms_per_img": 1.6302348243755915,
+          "median_ms_per_img": 1.5468621640657432,
+          "std_ms_per_img": 0.19281216731147666,
+          "images_per_s": 646.4700108583812
+        }
+      }
+    },
+    "conv2d": {
+      "checkpoint": "/kaggle/input/datasets/kaggleolap/foodai-01-checkpoints/conv2d.keras",
+      "max_prob_diff_vs_ckpt": 0.0004374980926513672,
+      "macs": {
+        "stem": 3538944,
+        "core": 150994944,
+        "head": 2560,
+        "total": 154536448
+      },
+      "speed": {
+        "bs1": {
+          "batch_size": 1,
+          "mean_ms_per_img": 4.587703990055161,
+          "median_ms_per_img": 4.594143500071368,
+          "std_ms_per_img": 0.2849558229418572,
+          "images_per_s": 217.66842937850447
+        },
+        "bs64": {
+          "batch_size": 64,
+          "mean_ms_per_img": 2.246399817968765,
+          "median_ms_per_img": 2.22886974218639,
+          "std_ms_per_img": 0.09633170761724534,
+          "images_per_s": 448.65789196772835
+        }
+      }
+    },
+    "attention": {
+      "checkpoint": "/kaggle/input/datasets/kaggleolap/foodai-01-checkpoints/attention.keras",
+      "max_prob_diff_vs_ckpt": 0.0012731552124023438,
+      "macs": {
+        "stem": 3538944,
+        "core": 50331648,
+        "head": 2560,
+        "total": 53873152
+      },
+      "speed": {
+        "bs1": {
+          "batch_size": 1,
+          "mean_ms_per_img": 8.99511255001471,
+          "median_ms_per_img": 8.921433500063358,
+          "std_ms_per_img": 0.4448480430139362,
+          "images_per_s": 112.08960981359085
+        },
+        "bs64": {
+          "batch_size": 64,
+          "mean_ms_per_img": 6.778682468281404,
+          "median_ms_per_img": 6.766038687498366,
+          "std_ms_per_img": 0.20517070391094258,
+          "images_per_s": 147.79696750000906
+        }
+      }
+    },
+    "grouped": {
+      "checkpoint": "checkpoints/grouped.keras",
+      "max_prob_diff_vs_ckpt": 1.6689300537109375e-05,
+      "macs": {
+        "stem": 3538944,
+        "core": 37748736,
+        "head": 2560,
+        "total": 41290240
+      },
+      "speed": {
+        "bs1": {
+          "batch_size": 1,
+          "mean_ms_per_img": 6.222446609999679,
+          "median_ms_per_img": 6.17220900016946,
+          "std_ms_per_img": 0.3891298542357867,
+          "images_per_s": 162.01654868986853
+        },
+        "bs64": {
+          "batch_size": 64,
+          "mean_ms_per_img": 3.422307071563111,
+          "median_ms_per_img": 3.3837287578109,
+          "std_ms_per_img": 0.14287262278341473,
+          "images_per_s": 295.5319623925616
+        }
+      }
+    },
+    "sepconv2d": {
+      "checkpoint": "checkpoints/sepconv2d.keras",
+      "max_prob_diff_vs_ckpt": 0.0012989044189453125,
+      "macs": {
+        "stem": 3538944,
+        "core": 19283968,
+        "head": 2560,
+        "total": 22825472
+      },
+      "speed": {
+        "bs1": {
+          "batch_size": 1,
+          "mean_ms_per_img": 4.121290460002456,
+          "median_ms_per_img": 4.102300500107958,
+          "std_ms_per_img": 0.235350050988342,
+          "images_per_s": 243.76566269918146
+        },
+        "bs64": {
+          "batch_size": 64,
+          "mean_ms_per_img": 1.3702773328124351,
+          "median_ms_per_img": 1.3485979140632764,
+          "std_ms_per_img": 0.09226677940441176,
+          "images_per_s": 741.5108607034964
+        }
+      }
+    },
+    "dilated": {
+      "checkpoint": "checkpoints/dilated.keras",
+      "max_prob_diff_vs_ckpt": 0.00022712349891662598,
+      "macs": {
+        "stem": 3538944,
+        "core": 150994944,
+        "head": 2560,
+        "total": 154536448
+      },
+      "speed": {
+        "bs1": {
+          "batch_size": 1,
+          "mean_ms_per_img": 5.05626268996366,
+          "median_ms_per_img": 5.039243499822987,
+          "std_ms_per_img": 0.3659729554409511,
+          "images_per_s": 198.4424844790943
+        },
+        "bs64": {
+          "batch_size": 64,
+          "mean_ms_per_img": 3.071831807812657,
+          "median_ms_per_img": 3.0438010312501262,
+          "std_ms_per_img": 0.10981257088284094,
+          "images_per_s": 328.53658623976736
+        }
+      }
+    },
+    "residual": {
+      "checkpoint": "checkpoints/residual.keras",
+      "max_prob_diff_vs_ckpt": 9.313225746154785e-05,
+      "macs": {
+        "stem": 3538944,
+        "core": 150994944,
+        "head": 2560,
+        "total": 154536448
+      },
+      "speed": {
+        "bs1": {
+          "batch_size": 1,
+          "mean_ms_per_img": 4.9516184999856705,
+          "median_ms_per_img": 4.8774700001104065,
+          "std_ms_per_img": 0.4134680659856336,
+          "images_per_s": 205.02432613165513
+        },
+        "bs64": {
+          "batch_size": 64,
+          "mean_ms_per_img": 2.3191138323434046,
+          "median_ms_per_img": 2.304964124995479,
+          "std_ms_per_img": 0.0762922361982924,
+          "images_per_s": 433.8462317724626
         }
       }
     }

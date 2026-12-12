@@ -1,6 +1,6 @@
 {
   "model": "separable",
-  "checkpoint": "checkpoints/separable.keras",
+  "checkpoint": "/kaggle/input/datasets/kaggleolap/foodai-01-checkpoints/separable.keras",
   "top1_test": 0.5104,
   "n_test": 5000,
   "params": {
@@ -14,17 +14,17 @@
   "speed": {
     "bs1": {
       "batch_size": 1,
-      "mean_ms_per_img": 2.093908819999797,
-      "median_ms_per_img": 2.073823999921842,
-      "std_ms_per_img": 0.08157773467066753,
-      "images_per_s": 482.2009968240737
+      "mean_ms_per_img": 2.134868320008536,
+      "median_ms_per_img": 2.11765350013593,
+      "std_ms_per_img": 0.11217372981581998,
+      "images_per_s": 472.2207858536872
     },
     "bs64": {
       "batch_size": 64,
-      "mean_ms_per_img": 0.1420135931249078,
-      "median_ms_per_img": 0.14191853906275753,
-      "std_ms_per_img": 0.0011886427821848364,
-      "images_per_s": 7046.29575955395
+      "mean_ms_per_img": 0.1446410620312122,
+      "median_ms_per_img": 0.14465755468862085,
+      "std_ms_per_img": 0.0017465246909290498,
+      "images_per_s": 6912.87781099664
     }
   },
   "per_class_accuracy": {

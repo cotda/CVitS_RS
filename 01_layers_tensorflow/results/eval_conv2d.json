@@ -14,17 +14,17 @@
   "speed": {
     "bs1": {
       "batch_size": 1,
-      "mean_ms_per_img": 1.5462545800050975,
-      "median_ms_per_img": 1.517741499924341,
-      "std_ms_per_img": 0.10140816885596753,
-      "images_per_s": 658.873727871215
+      "mean_ms_per_img": 1.5946504000112327,
+      "median_ms_per_img": 1.5493440000682313,
+      "std_ms_per_img": 0.16636838414100505,
+      "images_per_s": 645.4344548118179
     },
     "bs64": {
       "batch_size": 64,
-      "mean_ms_per_img": 0.10569746499974997,
-      "median_ms_per_img": 0.10529407031434346,
-      "std_ms_per_img": 0.0015585358390817624,
-      "images_per_s": 9497.210973178393
+      "mean_ms_per_img": 0.1079902568748281,
+      "median_ms_per_img": 0.10730482031107158,
+      "std_ms_per_img": 0.0022949233998528114,
+      "images_per_s": 9319.245837242423
     }
   },
   "per_class_accuracy": {
@@ -111,8 +111,8 @@
       "pct_of_true_class": 0.176
     }
   ],
-  "mean_confidence_correct": 0.701233446598053,
-  "mean_confidence_wrong": 0.4747614562511444,
+  "mean_confidence_correct": 0.7012328505516052,
+  "mean_confidence_wrong": 0.4747611880302429,
   "env": {
     "tensorflow": "2.21.0"
   }

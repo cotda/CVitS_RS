@@ -114,16 +114,16 @@ Cách đọc bảng:
 
 ### 5.2 Kết quả cuối trên tập TEST (5.000 ảnh, `evaluate.py`)
 
-Cả 4 model được đánh giá trong **cùng một kernel, cùng GPU T4** (kernel `foodai-separable-1205b`, code `ab94048`;
-lần đánh giá 3 model trước đó cho đúng cùng Top-1, tốc độ lệch < 7%).
+Tất cả model được đánh giá trong **cùng một kernel, cùng GPU T4** (kernel `foodai-layers2-1212`, code `f3480cf`,
+đánh giá chung với 4 model đợt 2 ở mục 5.4; các lần đánh giá trước cho đúng cùng Top-1, tốc độ lệch < 10%).
 Dữ liệu: `results/results.csv`, `results/eval_<model>.json`.
 
 | Model | Khối lõi | Top-1 test | Tham số lõi | Tổng tham số | Thời gian/epoch | ms/ảnh (batch 1) | ms/ảnh (batch 64) |
 |-------|----------|-----------:|------------:|-------------:|----------------:|-----------------:|------------------:|
-| depthwise | DepthwiseConv2D | 36.6% | 5,408 | 8,980 | 21.0s* | 1.52 | **0.093** |
-| conv2d | Conv2D | 50.8% | 287,360 | 290,932 | 22.2s* | 1.52 | 0.105 |
-| attention | MultiHeadAttention | 48.7% | 363,648 | 367,220 | 21.3s* | 2.32 | 0.239 |
-| separable | DepthwiseConv2D + Conv 1x1 | **51.0%** | 37,568 | 41,140 | 19.3s* | 2.07 | 0.142 |
+| depthwise | DepthwiseConv2D | 36.6% | 5,408 | 8,980 | 21.0s* | 1.47 | **0.094** |
+| conv2d | Conv2D | 50.8% | 287,360 | 290,932 | 22.2s* | 1.55 | 0.107 |
+| attention | MultiHeadAttention | 48.7% | 363,648 | 367,220 | 21.3s* | 2.36 | 0.243 |
+| separable | DepthwiseConv2D + Conv 1x1 | **51.0%** | 37,568 | 41,140 | 19.3s* | 2.12 | 0.145 |
 | effnet (bonus) | EfficientNetB0 (pretrain) | | | | | | |
 
 \* bị pipeline dữ liệu chi phối, không phản ánh tốc độ layer (xem 5.1).
@@ -164,15 +164,16 @@ stride, số kênh ra và điều kiện train (kernel `foodai-separable-1205b`,
 
 Trên GPU, các model nhỏ này bị giới hạn bởi băng thông bộ nhớ / chi phí gọi kernel nên ít phép tính không thành
 nhanh hơn tương ứng. Trên CPU — nơi phép tính là điểm nghẽn (bối cảnh MobileNet) — đo lại 3 model họ conv trong
-**cùng một lần chạy** (GPU bị ẩn; Intel Xeon 2.00GHz, 4 nhân logic, TF 2.21; kernel `foodai-separable-1205b`).
+**cùng một lần chạy** (GPU bị ẩn; Intel Xeon 2.00GHz, 4 nhân logic, TF 2.21; kernel `foodai-layers2-1212`, đo chung
+với các model đợt 2 ở mục 5.4; lần đo trước ở `foodai-separable-1205b` lệch < 5%).
 Model dựng lại ở **float32** (checkpoint lưu ở mixed_float16, CPU tính float16 rất chậm) rồi chép trọng số —
 xác suất lệch < 3e-3 so với checkpoint gốc. Top-1 không đổi nên chỉ đo tốc độ. Dữ liệu: `results/speed_cpu.json`.
 
 | Model | MAC/ảnh (stem + lõi) | CPU ms/ảnh (batch 1) | CPU ms/ảnh (batch 64) | GMAC/s (CPU, b=64) | GPU ms/ảnh (batch 64) |
 |-------|---------------------:|---------------------:|----------------------:|-------------------:|----------------------:|
-| depthwise | 6.5M (3.5M + **2.9M**) | **2.84** | **1.22** | 5.3 | **0.093** |
-| separable | 22.8M (3.5M + **19.3M**) | 4.37 | 1.58 | 14.5 | 0.142 |
-| conv2d | 154.5M (3.5M + **151.0M**) | 4.44 | 2.20 | 70.3 | 0.105 |
+| depthwise | 6.5M (3.5M + **2.9M**) | **2.90** | **1.24** | 5.2 | **0.094** |
+| separable | 22.8M (3.5M + **19.3M**) | 4.35 | 1.55 | 14.8 | 0.145 |
+| conv2d | 154.5M (3.5M + **151.0M**) | 4.59 | 2.23 | 69.3 | 0.107 |
 
 - **Trên CPU thứ tự tốc độ đúng theo số phép tính:** depthwise nhanh hơn conv2d 1.8 lần, separable nhanh hơn conv2d
   1.4 lần (batch 64). Trên GPU thì ngược lại: separable **chậm hơn** conv2d 1.35 lần — mỗi khối có 2 layer + 2 BN +
@@ -185,6 +186,76 @@ xác suất lệch < 3e-3 so với checkpoint gốc. Top-1 không đổi nên ch
   depthwise 1.26 / conv2d 3.01 ms/ảnh (chênh 2.4 lần). Chỉ so sánh các model trong **cùng một lần đo**.
 - Đây là CPU máy chủ, không phải điện thoại; MobileNet trên điện thoại thường chạy qua TFLite (XNNPACK) với kernel
   depthwise tối ưu riêng — chưa đo ở đây.
+
+### 5.4 Đợt 2: bốn biến thể của Conv2D — mỗi layer hợp với việc gì?
+
+Mỗi model **chỉ đổi đúng 1 yếu tố** so với `conv2d` (cùng Stem/Head, 5 khối, stride, số kênh 32→64→64→128→128,
+cùng điều kiện train). Train + đánh giá + đo tốc độ GPU/CPU + vùng nhìn trong **cùng một kernel**
+(`foodai-layers2-1212`, code `f3480cf`). Mạng sâu 18 khối chạy ở kernel riêng (`foodai-resdeep-1212`, code `d64bb04`).
+
+| Model | Thay đổi | Top-1 test | Tham số lõi | MAC/ảnh | Vùng nhìn (90% ảnh hưởng) | GPU ms/ảnh (b=64) | CPU ms/ảnh (b=64) | Train không augment |
+|-------|----------|-----------:|------------:|--------:|--------------------------:|------------------:|------------------:|--------------------:|
+| conv2d (mốc) | — | 50.8% | 287,360 | 154.5M | 7.2% | 0.107 | 2.23 | 50.7% |
+| grouped | `Conv2D(groups=4)` | 45.9% | 73,088 | 41.3M | 7.2% | 0.125 | 3.38 | 44.8% |
+| sepconv2d | `SeparableConv2D` | **53.5%** | **36,288** | 22.8M | 7.5% | 0.105 | **1.35** | 52.9% |
+| separable (5.2b) | DW → BN → ReLU → Conv 1x1 | 51.0% | 37,568 | 22.8M | — | 0.145 | 1.55 | 51.1% |
+| dilated | `dilation_rate=2` (khối stride 1) | 53.2% | 287,360 | 154.5M | **20.8%** | 0.145 | 3.04 | **56.0%** |
+| residual | `+ x` (Add) ở khối cùng kích thước | 44.1% | 287,360 | 154.5M | 6.5% | 0.114 | 2.31 | 44.2% |
+| plain_deep | 18 khối, không nối tắt | 48.4% | 1,074,432 | — | — | 0.316† | — | 48.3% |
+| residual_deep | 18 khối + nối tắt | **54.5%** | 1,074,432 | — | — | 0.354† | — | 54.7% |
+
+† đo ở kernel khác (cùng loại GPU T4), chỉ so 2 model này với nhau. Hình: `figures/receptive_field_dot2.png`,
+`figures/predictions_grid_dot2.png`, `figures/history_<model>.png`. Dữ liệu: `results/results.csv`, `results/speed_cpu.json`,
+`results/visualize_summary_dot2.json`. **Tất cả chỉ 1 seed** — val dao động 5–15 điểm giữa các epoch, nên chênh lệch
+dưới ~3 điểm chưa đủ để kết luận (đang chạy lặp seed).
+
+**1. Grouped conv (`groups=4`) — tiết kiệm trên giấy, chưa nhanh trong thực tế**
+- Ít hơn conv2d 3.9 lần tham số và 3.7 lần phép tính, mất 4.8 điểm (train không augment 44.8% → hơi underfit).
+- **Nhưng chậm hơn conv2d** trên cả GPU (0.125 so với 0.107) lẫn CPU (3.38 so với 2.23 ms, chậm 1.5 lần): TF/cuDNN
+  chưa tối ưu grouped conv cho kích thước nhỏ này, phép tính ít đi không thành thời gian ít đi.
+- Không xáo kênh nên 4 nhóm không gặp nhau suốt 5 khối — đây là lý do ShuffleNet thêm channel shuffle.
+- **Phù hợp khi:** mạng rất rộng (nhiều kênh, như ResNeXt) và framework/phần cứng có kernel grouped tốt; muốn
+  "thang" trung gian giữa Conv2D (g=1) và Depthwise (g=C_in). Với Keras + model nhỏ: chưa đáng dùng.
+
+**2. SeparableConv2D (layer có sẵn) — cân bằng tốt nhất giữa độ chính xác, tham số và tốc độ**
+- 53.5% với 36K tham số lõi (ít hơn conv2d 7.9 lần), nhanh bằng conv2d trên GPU (0.105) và nhanh hơn 1.65 lần trên CPU.
+- So với bản tự ghép `separable` (51.0%): cao hơn 2.4 điểm và **nhanh hơn trên GPU** (0.105 so với 0.145) vì mỗi khối
+  chỉ có 1 BN + 1 ReLU thay vì 2 (ít lần đọc/ghi feature map). Khớp với nhận xét của bài báo Xception: bỏ phi tuyến
+  giữa depthwise và 1x1 cho kết quả tốt hơn (ở đây 1 seed, cần lặp lại).
+- **Phù hợp khi:** ngân sách tham số / tính toán hạn chế, chạy trên CPU / thiết bị di động (MobileNet, Xception).
+
+**3. Dilated conv (`dilation_rate=2`) — nhìn rộng hơn mà không thêm tham số**
+- Cùng tham số và phép tính với conv2d nhưng vùng nhìn hiệu dụng rộng **gần 3 lần** (20.8% so với 7.2% diện tích;
+  vùng nhìn lý thuyết 71 so với 43 pixel). Trên hình thấy rõ ô vuông lớn hơn, có vân lưới do bỏ qua pixel xen giữa.
+- 53.2% test (+2.4), train không augment cao nhất nhóm (56.0%) và val ổn định nhất (40.4–47.7% trong 5 epoch cuối):
+  ngữ cảnh rộng hơn giúp nhận ra món ăn chiếm nhiều diện tích ảnh.
+- Cái giá: chậm hơn conv2d ~1.35 lần trên cả GPU và CPU (kernel giãn kém tối ưu hơn kernel thường).
+- **Phù hợp khi:** cần ngữ cảnh rộng nhưng **không muốn giảm độ phân giải** — phân vùng ảnh (DeepLab), dự đoán
+  từng pixel, âm thanh (WaveNet). Phân loại ảnh thường giảm độ phân giải bằng stride là đủ.
+
+**4. Residual (`Add`) — gần như miễn phí, lợi ích chỉ lộ ra khi mạng SÂU**
+- **5 khối:** không giúp gì (44.1% so với 50.8%). Mức thấp hơn phần lớn do val dao động mạnh (26.5–41.9% trong
+  5 epoch cuối, checkpoint chọn ở epoch 15); train có augment ở epoch cuối gần bằng conv2d (55.6% so với 57.1%) →
+  mạng nông vốn đã dễ tối ưu, nối tắt không có gì để sửa. Cần lặp seed mới kết luận được là có kém hơn thật không.
+- **18 khối (thí nghiệm riêng):** mạng thường sâu hơn lại **kém hơn** mạng 5 khối, kể cả trên tập train (48.3% so với
+  50.7%) dù nhiều hơn 3.7 lần tham số → khó tối ưu ("degradation" trong bài báo ResNet). Chỉ thêm nối tắt (cùng tham
+  số, cùng phép tính): **54.5%**, cao nhất trong mọi model, +6.1 điểm so với mạng thường cùng độ sâu.
+- Vùng nhìn hơi hẹp hơn (6.5%): đường đi tắt qua phép cộng ngắn hơn, ảnh hưởng tập trung ở giữa hơn.
+- Phép cộng gần như không tốn: GPU 0.114 so với 0.107, CPU 2.31 so với 2.23.
+- **Phù hợp khi:** muốn mạng sâu (từ ~10–20 lớp trở lên) — gần như bắt buộc; nền của ResNet, MobileNetV2,
+  EfficientNet, Transformer.
+
+**Tóm tắt: mỗi layer giải quyết một vấn đề khác nhau**
+
+| Layer | Vấn đề giải quyết | Đánh đổi | Dùng khi |
+|-------|-------------------|----------|----------|
+| Conv2D | Lọc không gian + trộn kênh cùng lúc | Nhiều tham số / phép tính | Mốc mặc định, GPU |
+| DepthwiseConv2D | Cực ít tham số | Không trộn kênh → underfit nếu đứng một mình | Luôn đi kèm Conv 1x1 |
+| SeparableConv2D | Ít tham số + vẫn trộn kênh | Kém hiệu quả trên mỗi phép tính trên GPU | CPU / di động, ngân sách hạn chế |
+| Grouped Conv2D | Giảm tham số theo g, trộn kênh một phần | Kernel kém tối ưu; nhóm bị cô lập nếu không xáo kênh | Mạng rất rộng (ResNeXt), có kernel tốt |
+| Dilated Conv2D | Vùng nhìn rộng, không thêm tham số, giữ độ phân giải | Chậm hơn; vân lưới | Phân vùng ảnh, dự đoán dày đặc |
+| Residual (Add) | Train được mạng sâu | Gần như không | Mọi mạng sâu |
+| MultiHeadAttention | Nhìn toàn ảnh, trọng số theo nội dung | O(N²), chậm nhất (CPU 6.8 ms/ảnh) | Cần quan hệ xa, nhiều dữ liệu |
 
 ### 5.3 Minh hoạ trực quan sự khác nhau giữa 3 layer (`visualize.py`)
 
