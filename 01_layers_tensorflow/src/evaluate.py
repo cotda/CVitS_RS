@@ -35,7 +35,7 @@ import tensorflow as tf
 from . import data, models, utils  # noqa: F401 — import models để đăng ký layer tuỳ biến trước khi load_model
 from .models.common import count_params_by_part
 
-MODEL_CHOICES = ["conv2d", "depthwise", "separable", "attention", "grouped", "sepconv2d", "dilated", "residual", "plain_deep", "residual_deep", "maxpool", "effnet"]
+MODEL_CHOICES = ["conv2d", "depthwise", "separable", "attention", "grouped", "sepconv2d", "dilated", "residual", "plain_deep", "residual_deep", "maxpool", "se", "spatialdropout", "effnet"]
 
 
 def _model_name(name: str) -> str:

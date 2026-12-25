@@ -32,8 +32,8 @@ import tensorflow as tf
 
 from . import data, models, utils  # noqa: F401 — import models để đăng ký layer tuỳ biến trước khi load_model
 
-MODEL_CHOICES = ["conv2d", "depthwise", "separable", "attention", "grouped", "sepconv2d", "dilated", "residual", "plain_deep", "residual_deep", "maxpool", "effnet"]
-LABELS = {"depthwise": "DepthwiseConv2D", "conv2d": "Conv2D", "separable": "Depthwise + Conv 1x1", "attention": "MultiHeadAttention", "grouped": "Grouped Conv2D (g=4)", "sepconv2d": "SeparableConv2D", "dilated": "Dilated Conv2D (d=2)", "residual": "Conv2D + Residual", "maxpool": "Conv2D + MaxPooling2D", "plain_deep": "Conv2D 18 khối", "residual_deep": "Conv2D 18 khối + Residual", "effnet": "EfficientNetB0"}
+MODEL_CHOICES = ["conv2d", "depthwise", "separable", "attention", "grouped", "sepconv2d", "dilated", "residual", "plain_deep", "residual_deep", "maxpool", "se", "spatialdropout", "effnet"]
+LABELS = {"depthwise": "DepthwiseConv2D", "conv2d": "Conv2D", "separable": "Depthwise + Conv 1x1", "attention": "MultiHeadAttention", "grouped": "Grouped Conv2D (g=4)", "sepconv2d": "SeparableConv2D", "dilated": "Dilated Conv2D (d=2)", "residual": "Conv2D + Residual", "maxpool": "Conv2D + MaxPooling2D", "plain_deep": "Conv2D 18 khối", "residual_deep": "Conv2D 18 khối + Residual", "se": "Conv2D + SE (Multiply)", "spatialdropout": "Conv2D + SpatialDropout2D", "effnet": "EfficientNetB0"}
 
 
 def parse_args() -> argparse.Namespace:
