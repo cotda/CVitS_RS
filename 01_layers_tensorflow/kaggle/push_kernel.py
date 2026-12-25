@@ -156,6 +156,8 @@ def build_steps(model: str, steps: list[str], epochs: int | None, ckpt_root: str
             ae = " ".join(names) if override else "ae_transpose ae_upsample"
             cmds.append(f"python -m src.train_ae --models {ae}" + (" --dry-run" if step == "aedry" else
                         f" --data-dir {DATA_DIR}" + (f" --epochs {epochs}" if epochs else "")))
+        elif step == "demo":  # hình demo cần TensorFlow / model đã train (chạy sau train:se)
+            cmds += ["python -m src.demo.maxpool", "python -m src.demo.se"]
         elif step == "speedcpu":  # đo tốc độ trên CPU (ẩn GPU, float32), không cần dữ liệu
             cmds.append(f"python -m src.speed_cpu --models {' '.join(names)}" + ckpt_arg)
         elif step in ("evaluate", "visualize"):
@@ -243,7 +245,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Đẩy lần chạy Phần 01 lên Kaggle")
     p.add_argument("--model", required=True)
     p.add_argument("--steps", default="dryrun,train,diagnose",
-                   help="Các bước, cách nhau bằng dấu phẩy: dryrun, train, diagnose, evaluate, visualize, vissmoke, speedcpu")
+                   help="Các bước, cách nhau bằng dấu phẩy: dryrun, train, diagnose, evaluate, visualize, vissmoke, speedcpu, demo")
     p.add_argument("--epochs", type=int, default=None, help="Ghi đè số epoch")
     p.add_argument("--token-file", default=None)
     p.add_argument("--wait", action="store_true", help="Chờ chạy xong rồi tải output về")

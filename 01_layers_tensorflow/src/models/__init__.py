@@ -21,8 +21,10 @@ from .dilated_model import build_dilated_model
 from .grouped_model import build_grouped_model
 from .maxpool_model import build_maxpool_model
 from .residual_model import build_residual_model
+from .se_model import build_se_model
 from .separable_model import build_separable_model
 from .sepconv2d_model import build_sepconv2d_model
+from .spatialdropout_model import build_spatialdropout_model
 
 MODEL_REGISTRY: dict[str, Callable[[dict], tf.keras.Model]] = {
     "depthwise": build_depthwise_model,
@@ -41,6 +43,9 @@ MODEL_REGISTRY: dict[str, Callable[[dict], tf.keras.Model]] = {
     "maxpool": build_maxpool_model,      # A: thu nhỏ bằng MaxPooling2D thay vì Conv2D stride 2 (phân loại)
     "ae_transpose": build_ae_transpose_model,  # B: autoencoder phóng to bằng Conv2DTranspose (src/train_ae.py)
     "ae_upsample": build_ae_upsample_model,    # B: autoencoder phóng to bằng UpSampling2D + Conv2D
+    # Layer 11, 12: conv2d + 1 layer mới
+    "se": build_se_model,                          # Squeeze-and-Excitation (Multiply)
+    "spatialdropout": build_spatialdropout_model,  # SpatialDropout2D
     # TODO: "effnet": build_effnet_model,       (src/models/effnet_model.py — EfficientNetB0 pretrain)
 }
 
