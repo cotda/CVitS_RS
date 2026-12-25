@@ -1,0 +1,412 @@
+%=============================================================
+%  FoodAI -- Phần 01: so sánh Conv2D, DepthwiseConv2D, MultiHeadAttention
+%  3 slide nội dung, dựng từ template_slide.tex (giữ nguyên phần định dạng)
+%  Biên dịch (trong thư mục slides/): latexmk -pdf slides_01.tex
+%=============================================================
+\documentclass[10pt,aspectratio=169]{beamer}
+\usepackage[utf8]{vietnam}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs,array,longtable}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows,arrows.meta,positioning,calc,
+                shapes.geometric,fit,decorations.pathreplacing,
+                decorations.markings,backgrounds,shadows}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[many]{tcolorbox}
+\usepackage{fontawesome5}
+\usepackage{hyperref}
+\usepackage{listings}
+\graphicspath{{../figures/}}   % hình lấy trực tiếp từ 01_layers_tensorflow/figures/
+
+%=============================================================
+%  1. TEMPLATE CUSTOMIZATION (Màu sắc, Logo và Thông tin)
+%  Sinh viên thay đổi các thông số dưới đây để tùy biến slide
+%=============================================================
+\definecolor{uitblue}{RGB}{108,79,59}       % Màu chủ đạo (Nâu đậm của header/bìa)
+\definecolor{uitdark}{RGB}{74,53,37}        % Màu phụ (Nâu tối ở dải bìa/footer)
+\definecolor{accent}{RGB}{197,140,50}       % Màu nhấn mạnh (Vàng Gold)
+\definecolor{accentlt}{RGB}{222,178,110}    % Màu nhấn phụ (Vàng cát)
+\definecolor{greenteal}{RGB}{100,120,80}    % Màu ví dụ/thực hành (Sage Green)
+\definecolor{lightgray}{RGB}{248,245,240}   % Màu nền ấm của slide (Cream/Ivory)
+\definecolor{textgray}{RGB}{60,55,50}       % Màu chữ thân (Charcoal)
+
+\newcommand{\titlebgimage}{title_bg.png}
+\newcommand{\sectionbgimage}{section_bg.png} % Tên tệp ảnh nền trang ngăn cách section (nếu có)     % Tên tệp ảnh nền mờ trang bìa (nếu có)
+\newcommand{\logonhomNC}{logo_nhom_nc.png}   % Logo nhóm nghiên cứu/Lab (nếu có)
+\newcommand{\logonhomthuchien}{logo_nhom_thuchien.png} % Logo nhóm thực hiện/CLB (nếu có)
+\newcommand{\gvhd}{}       % Giáo viên hướng dẫn (nếu có)
+\newcommand{\slidewatermark}{logo_nhom_nc.png} % Tệp ảnh mờ làm hình nền từng slide (để trống nếu không dùng)
+\newcommand{\contactemail}{ftisu@uit.edu.vn} % Email liên hệ hiển thị ở trang bìa
+
+%=============================================================
+%  2. THÔNG TIN BÁO CÁO (Metadata)
+%=============================================================
+\title[FoodAI -- Phần 01]{So sánh Conv2D, DepthwiseConv2D và MultiHeadAttention trên Food-101}
+\subtitle{FoodAI -- Phần 01}
+\author{}
+\date{}
+
+%=============================================================
+%  3. BEAMER THEME OVERRIDE (Cấu hình hiển thị - KHÔNG NÊN SỬA)
+%=============================================================
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+% Thiết lập màu sắc các thành phần Beamer
+\setbeamercolor{palette primary}{bg=uitblue,fg=white}
+\setbeamercolor{frametitle}{bg=uitblue,fg=white}
+\setbeamercolor{title}{bg=uitblue,fg=white}
+\setbeamercolor{author in head/foot}{bg=uitdark,fg=white}
+\setbeamercolor{title in head/foot}{bg=uitblue,fg=white}
+\setbeamercolor{date in head/foot}{bg=uitdark!80,fg=white}
+\setbeamercolor{section in head/foot}{bg=uitblue!70,fg=white}
+
+\setbeamercolor{block title}{bg=uitblue!18,fg=uitdark}
+\setbeamercolor{block body}{bg=uitblue!5,fg=textgray}
+\setbeamercolor{alertblock title}{bg=accent!20,fg=accent!80!black}
+\setbeamercolor{alertblock body}{bg=accent!5,fg=textgray}
+\setbeamercolor{exampleblock title}{bg=greenteal!20,fg=greenteal!70!black}
+\setbeamercolor{exampleblock body}{bg=greenteal!5,fg=textgray}
+\setbeamercolor{item}{fg=uitblue}
+\setbeamercolor{subitem}{fg=accent}
+\setbeamercolor{enumerate item}{fg=uitblue}
+\setbeamercolor{normal text}{fg=textgray}
+\setbeamercolor{structure}{fg=uitblue}
+
+% Định dạng tiêu đề slide (Frametitle)
+% Thiết lập hình nền mờ dưới từng slide (Watermark)
+\usebackgroundtemplate{
+  \ifx\slidewatermark\empty\else
+    \expandafter\IfFileExists\expandafter{\slidewatermark}{
+      \begin{tikzpicture}[remember picture, overlay]
+        \node[opacity=0.03, anchor=center] at (current page.center) {
+          \includegraphics[width=0.3\paperwidth]{\slidewatermark}
+        };
+      \end{tikzpicture}
+    }{}
+  \fi
+}
+
+\setbeamertemplate{frametitle}{
+  \vskip2pt
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.56cm,dp=0.2cm,leftskip=0.4cm]{frametitle}
+    \usebeamerfont{frametitle}\insertframetitle
+    \ifx\insertframesubtitle\empty\else
+      \;{\small\textcolor{accentlt}{$\triangleright$}}\;\usebeamerfont{framesubtitle}\textcolor{accentlt}{\insertframesubtitle}
+    \fi
+  \end{beamercolorbox}
+  \vskip-2pt
+  \begin{beamercolorbox}[wd=\paperwidth,ht=1.2pt,dp=0pt]{palette primary}
+    \color{accent}\rule{\paperwidth}{1.2pt}
+  \end{beamercolorbox}
+}
+
+% Định dạng chân trang (Footline)
+\setbeamertemplate{footline}{
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.4cm,dp=0.12cm]{author in head/foot}
+    \hspace{0.3cm}{\scriptsize\faUniversity\; UIT -- Khoa Hệ thống Thông tin}
+    \hfill
+    {\scriptsize Báo cáo khoa học}
+    \hfill
+    {\scriptsize\insertframenumber/\inserttotalframenumber\hspace{0.3cm}}
+  \end{beamercolorbox}
+}
+
+% Định dạng đầu trang (Headline)
+\setbeamertemplate{headline}{
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.06cm]{section in head/foot}
+    \color{accent}\rule{\paperwidth}{0.06cm}
+  \end{beamercolorbox}
+}
+
+% Định dạng ký hiệu danh sách (Itemize bullets)
+\setbeamertemplate{itemize item}{\color{uitblue}\faCircle[regular]}
+\setbeamertemplate{itemize subitem}{\color{accent}$\triangleright$}
+\setbeamertemplate{enumerate item}{\color{uitblue}\insertenumlabel.}
+
+% Định dạng trang bìa (Title Page)
+\setbeamertemplate{title page}{
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[uitblue] (current page.north west) rectangle ([yshift=-0.58\paperheight]current page.north east);
+    \fill[uitdark] ([yshift=-0.58\paperheight]current page.north west)
+         rectangle ([yshift=-0.62\paperheight]current page.north east);
+    \fill[lightgray] ([yshift=-0.62\paperheight]current page.north west)
+         rectangle (current page.south east);
+         
+    \expandafter\IfFileExists\expandafter{\titlebgimage}{
+      \node[opacity=0.10, anchor=center] at (current page.center) {\includegraphics[width=\paperwidth,height=\paperheight]{\titlebgimage}};
+    }{}
+         
+    \node[white, anchor=north west, font=\large\bfseries, align=left, text width=0.9\paperwidth] (univ) at
+         ([xshift=0.5cm, yshift=-0.4cm]current page.north west)
+         {\faUniversity\quad TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN -- UIT \\
+          \small\normalfont Khoa Hệ thống Thông tin $|$ Nhóm nghiên cứu FTISU};
+          
+    \node[white, anchor=north west, font=\LARGE\bfseries, text width=0.88\paperwidth, align=left] (title) at
+         ([yshift=-0.25cm]univ.south west)
+         {\inserttitle};
+         
+    \node[accentlt, anchor=north west, font=\normalsize\itshape, text width=0.88\paperwidth, align=left] (subtitle) at
+         ([yshift=-0.15cm]title.south west)
+         {\insertsubtitle};
+         
+    \node[uitdark, anchor=north west, font=\small, align=left] at
+         ([xshift=0.8cm, yshift=-0.66\paperheight]current page.north west)
+         {\faUser\quad \insertauthor \\
+          \ifx\gvhd\empty\else
+            \faGraduationCap\quad GVHD: \gvhd \\
+          \fi
+          \faEnvelope\quad \contactemail \\
+          \faCalendar\quad \insertdate};
+         
+    % Trang trí dòng kẻ đứng
+    \draw[accent,line width=4pt]
+         ([xshift=0.5cm,yshift=-0.65\paperheight]current page.north west)
+      -- ([xshift=0.5cm,yshift=-0.85\paperheight]current page.north west);
+
+    % Hiển thị Logo nhóm nghiên cứu / câu lạc bộ / khoa ở góc dưới bên phải
+        % Hiển thị Logo: Nhóm NC nằm bên TRÁI nhóm thực hiện (Góc dưới bên phải)
+    \expandafter\IfFileExists\expandafter{\logonhomthuchien}{
+        % Vẽ Logo nhóm thực hiện trước, neo vào góc và đặt tên node là 'logo2'
+        \node[anchor=south east, inner sep=0pt] (logo2) at ([xshift=-0.5cm, yshift=0.4cm]current page.south east) {
+            \includegraphics[height=0.7cm]{\logonhomthuchien}
+        };
+        
+        \expandafter\IfFileExists\expandafter{\logonhomNC}{
+            % Logo nhóm NC sẽ bám vào phía bên TRÁI (west) của logo2
+            \node[anchor=east, inner sep=0pt] at ([xshift=-0.2cm]logo2.west) {
+                \includegraphics[height=0.7cm]{\logonhomNC}
+            };
+        }{}
+    }{
+        % Trường hợp KHÔNG có logo nhóm thực hiện, chỉ có logo nhóm NC
+        \expandafter\IfFileExists\expandafter{\logonhomNC}{
+            \node[anchor=south east, inner sep=0pt] at ([xshift=-0.5cm, yshift=0.4cm]current page.south east) {
+                \includegraphics[height=0.7cm]{\logonhomNC}
+            };
+        }{}
+    }
+    \end{tikzpicture}
+}
+
+\AtBeginSection[]{
+  {
+    \usebackgroundtemplate{
+      \begin{tikzpicture}[remember picture, overlay]
+        \expandafter\IfFileExists\expandafter{\sectionbgimage}{
+          \node[anchor=center, inner sep=0pt] at (current page.center) {
+            \includegraphics[width=\paperwidth,height=\paperheight]{\sectionbgimage}
+          };
+        }{}
+        \fill[uitblue, opacity=0.92] (current page.north west) rectangle (current page.south east);
+      \end{tikzpicture}
+    }
+    \begin{frame}[plain]
+      \centering
+      \vspace{1.8cm}
+      {\color{white}\Huge\bfseries\thesection}
+      \par\vskip 0.3cm
+      {\color{accent}\rule{0.5\paperwidth}{2pt}}
+      \par\vskip 0.4cm
+      {\color{accentlt}\Large\bfseries\insertsectionhead}
+    \end{frame}
+  }
+}
+
+%=============================================================
+%  4. CÁC HỘP THÔNG TIN TCOLORBOX
+%=============================================================
+\tcbuselibrary{skins,breakable}
+
+% Hộp UIT mặc định (Màu xanh chủ đạo/nâu đất)
+\newtcolorbox{uitbox}[2][]{
+  enhanced,
+  colback=uitblue!6, colframe=uitblue, coltitle=white,
+  fonttitle=\bfseries\small, title={#2},
+  boxrule=0.5pt, arc=4pt, left=4pt, right=4pt, top=3pt, bottom=3pt,
+  attach boxed title to top left={yshift=-2mm,xshift=4mm},
+  boxed title style={colback=uitblue, arc=3pt, boxrule=0pt},
+  #1
+}
+
+% Hộp Accent nhấn mạnh (Màu vàng nhấn)
+\newtcolorbox{accentbox}[2][]{
+  enhanced,
+  colback=accent!6, colframe=accent, coltitle=white,
+  fonttitle=\bfseries\small, title={#2},
+  boxrule=0.5pt, arc=4pt, left=4pt, right=4pt, top=3pt, bottom=3pt,
+  attach boxed title to top left={yshift=-2mm,xshift=4mm},
+  boxed title style={colback=accent, arc=3pt, boxrule=0pt},
+  #1
+}
+
+% Hộp ví dụ (Màu xanh lá)
+\newtcolorbox{greenbox}[2][]{
+  enhanced,
+  colback=greenteal!6, colframe=greenteal, coltitle=white,
+  fonttitle=\bfseries\small, title={#2},
+  boxrule=0.5pt, arc=4pt, left=4pt, right=4pt, top=3pt, bottom=3pt,
+  attach boxed title to top left={yshift=-2mm,xshift=4mm},
+  boxed title style={colback=greenteal, arc=3pt, boxrule=0pt},
+  #1
+}
+
+%=============================================================
+%  5. CÁC MACRO RÚT GỌN (Tô màu từ khóa)
+%=============================================================
+\newcommand{\highlight}[1]{\textcolor{accent}{\bfseries #1}}
+\newcommand{\kw}[1]{\textcolor{uitblue}{\bfseries #1}}
+
+%=============================================================
+%  PHẦN THÂN TÀI LIỆU
+%=============================================================
+\begin{document}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+%=============================================================
+%  Slide 1: Thiết lập thí nghiệm
+%=============================================================
+\begin{frame}{Thí nghiệm: cùng một khung, chỉ thay khối lõi}
+\centering
+\begin{tikzpicture}[
+  node distance=0.3cm,
+  blk/.style={draw=uitblue, fill=uitblue!8, rounded corners=2pt, font=\scriptsize,
+              align=center, minimum height=0.75cm, inner sep=3pt},
+  core/.style={draw=accent, fill=accent!18, line width=1pt, rounded corners=2pt,
+               font=\scriptsize\bfseries, align=center, minimum height=0.75cm, inner sep=4pt},
+  arr/.style={-{Stealth[length=2mm]}, uitblue, thick}]
+\node[blk] (in) {Ảnh\\128$\times$128$\times$3};
+\node[blk, right=of in] (stem) {Stem: Conv 3$\times$3, s2\\$\to$ 64$\times$64$\times$32};
+\node[core, right=of stem] (core) {Khối lõi (thay đổi)\\$\to$ 16$\times$16$\times$128};
+\node[blk, right=of core] (gap) {Global\\AvgPool};
+\node[blk, right=of gap] (drop) {Dropout\\0,2};
+\node[blk, right=of drop] (fc) {Dense(20)\\softmax};
+\foreach \a/\b in {in/stem, stem/core, core/gap, gap/drop, drop/fc} \draw[arr] (\a) -- (\b);
+\end{tikzpicture}
+
+\vspace{0.05cm}
+\begin{uitbox}{\faLayerGroup\; Ba khối lõi: cùng số khối, stride, số kênh ra (32$\to$64$\to$64$\to$128$\to$128)}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}L{2.3cm}L{4.0cm}L{1.75cm}L{1.15cm}L{1.65cm}R{1.3cm}@{}}
+\toprule
+\textbf{Layer} & \textbf{Cấu hình} & \textbf{Tham số/khối} & \textbf{Trộn kênh} & \textbf{Vùng nhìn} & \textbf{Tham số lõi} \\
+\midrule
+\kw{Conv2D} & 5 $\times$ [Conv 3$\times$3 $\to$ BN $\to$ ReLU] & $k^2 C_{in} C_{out}$ & Có & Cục bộ & 287.360 \\
+\kw{DepthwiseConv2D} & 5 $\times$ [DW 3$\times$3 $\to$ BN $\to$ ReLU], tăng kênh bằng \texttt{depth\_multiplier} & $k^2 C_{in}\, m$ & Không & Cục bộ & 5.408 \\
+\kw{Transformer (MHA+MLP)} & Patch 4$\times$4 $\to$ 256 token; 2 lớp (MHA + MLP), MHA 36\% tham số & $\approx 4D^2$ + MLP & Có & Toàn ảnh & 363.648 \\
+\bottomrule
+\end{tabular}
+\end{uitbox}
+
+\vspace{-0.1cm}
+\begin{columns}[T]
+\column{0.50\textwidth}
+\begin{greenbox}{\faFlask\; Điều kiện giống nhau}
+\scriptsize
+Food-101, 20 lớp, 128$\times$128; AdamW, lr $10^{-3}$; 20 epoch, batch 64, seed 42; cùng augmentation; GPU T4.
+\end{greenbox}
+\column{0.46\textwidth}
+\begin{accentbox}{\faBalanceScale\; So sánh khách quan}
+\scriptsize
+Checkpoint chọn theo \textbf{val}; \textbf{test} (5.000 ảnh) chỉ dùng khi đánh giá; tốc độ đo trên cùng một GPU.
+\end{accentbox}
+\end{columns}
+\end{frame}
+
+%=============================================================
+%  Slide 2: Kết quả
+%=============================================================
+\begin{frame}{Kết quả: độ chính xác, số tham số và tốc độ}
+\begin{uitbox}{\faTable\; Tập test 5.000 ảnh -- cả 3 model đánh giá trên cùng một GPU T4}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\centering
+\begin{tabular}{@{}L{2.7cm}R{1.5cm}R{2.7cm}R{1.5cm}R{1.75cm}R{1.75cm}@{}}
+\toprule
+\textbf{Khối lõi} & \textbf{Top-1 test} & \textbf{Val 5 epoch cuối} & \textbf{Tham số lõi} & \textbf{ms/ảnh, b=64} & \textbf{ms/ảnh, b=1} \\
+\midrule
+DepthwiseConv2D    & 36,6\%          & 29,6\% (26,4--31,9) & 5.408   & \textbf{0,090} & 1,45 \\
+Conv2D             & \textbf{50,8\%} & 39,5\% (30,9--46,1) & 287.360 & 0,100          & 1,50 \\
+Transformer (MHA+MLP) & 48,7\%        & 42,5\% (41,2--43,7) & 363.648 & 0,232          & 2,22 \\
+\bottomrule
+\end{tabular}
+\end{uitbox}
+
+\vspace{-0.1cm}
+\begin{columns}[T]
+\column{0.32\textwidth}
+\begin{greenbox}{\faBullseye\; Độ chính xác}
+\scriptsize
+\begin{itemize}
+  \item \kw{Conv2D} cao nhất, khối \kw{Transformer} sát sau: chênh 2 điểm, 1 seed $\Rightarrow$ chưa khẳng định.
+  \item \kw{Depthwise} thấp hơn $\sim$14 điểm: ít hơn 53 lần tham số, không trộn kênh $\Rightarrow$ \highlight{underfit}.
+\end{itemize}
+\end{greenbox}
+\column{0.32\textwidth}
+\begin{accentbox}{\faStopwatch\; Tốc độ $\neq$ số tham số}
+\scriptsize
+\begin{itemize}
+  \item Depthwise chỉ nhanh hơn Conv2D $\sim$10\%: bị giới hạn bởi \highlight{băng thông bộ nhớ} GPU.
+  \item MHA chậm $\sim$2,3 lần: ma trận attention 256$\times$256, chi phí $O(N^2)$.
+\end{itemize}
+\end{accentbox}
+\column{0.32\textwidth}
+\begin{uitbox}{\faExclamationTriangle\; Lưu ý}
+\scriptsize
+\begin{itemize}
+  \item Thời gian/epoch $\approx$21--22s như nhau vì đọc + augment dữ liệu chiếm 19--21s.
+  \item Test cao hơn val 4--5 điểm: nhãn test đã làm sạch.
+\end{itemize}
+\end{uitbox}
+\end{columns}
+\end{frame}
+
+%=============================================================
+%  Slide 3: Minh hoạ trực quan
+%=============================================================
+\begin{frame}{Minh hoạ: mỗi layer ``nhìn'' ảnh như thế nào?}
+\begin{columns}[T]
+\column{0.62\textwidth}
+\centering
+% Cắt bỏ tiêu đề matplotlib ở đầu hình, thay bằng nhãn LaTeX (vị trí theo tâm 3 ô của hình)
+\begin{tikzpicture}
+\node[inner sep=0, anchor=south west] (img) at (0,0)
+  {\includegraphics[width=\linewidth, trim=0 0 0 82bp, clip]{receptive_field.png}};
+\begin{scope}[x={(img.south east)}, y={(img.north west)}]
+  \node[font=\tiny\bfseries, above, align=center] at (0.177,1.0) {DepthwiseConv2D\\90\% ảnh hưởng: 7,1\% ảnh};
+  \node[font=\tiny\bfseries, above, align=center] at (0.462,1.0) {Conv2D\\90\% ảnh hưởng: 7,2\% ảnh};
+  \node[font=\tiny\bfseries, above, align=center] at (0.748,1.0) {MultiHeadAttention\\90\% ảnh hưởng: 59,7\% ảnh};
+\end{scope}
+\end{tikzpicture}\\[-0.05cm]
+{\tiny Gradient của điểm giữa feature map cuối (+) theo từng pixel ảnh, trung bình 64 ảnh test}
+
+\vspace{0.05cm}
+\begin{greenbox}{\faSearch\; Vùng nhìn (effective receptive field)}
+\scriptsize
+\begin{itemize}
+  \item \kw{Conv2D, Depthwise}: \highlight{cục bộ} -- mỗi lớp chỉ thấy 3$\times$3, chồng 5 lớp mới mở rộng dần; kernel cố định cho mọi ảnh.
+  \item \kw{MHA}: \highlight{toàn ảnh} ngay sau 2 lớp encoder.
+\end{itemize}
+\end{greenbox}
+
+\column{0.35\textwidth}
+\centering
+\includegraphics[width=0.92\linewidth, trim=0 412bp 0 30bp, clip]{attention_maps.png}\\[-0.05cm]
+{\tiny Token giữa ảnh (chấm trắng) chú ý vào đâu ở lớp 1, 2}
+
+\vspace{0.05cm}
+\begin{accentbox}{\faEye\; Attention theo nội dung}
+\scriptsize
+Mỗi ảnh một kiểu: token giữa chú ý vào các vùng \highlight{rải rác khắp ảnh}, khác kernel conv cố định.
+\end{accentbox}
+\end{columns}
+\end{frame}
+
+\end{document}
