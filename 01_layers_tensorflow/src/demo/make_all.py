@@ -91,15 +91,16 @@ def demo_separable() -> None:
     save(fig, "separable", "SeparableConv2D: lọc từng kênh trước, rồi mới trộn bằng 1x1")
 
 
+@plt.rc_context({"font.size": 14, "axes.titlesize": 15})
 def demo_grouped() -> None:
     n = 8
     masks = [("Conv2D (groups=1)", np.ones((n, n)), 9 * n * n),
              ("Grouped (groups=4)", np.kron(np.eye(4), np.ones((2, 2))), 9 * n * n // 4),
              ("Depthwise (groups=8)", np.eye(n), 9 * n)]
-    fig, axes = plt.subplots(1, 3, figsize=(12, 4.6))
+    fig, axes = plt.subplots(1, 3, figsize=(12, 5))
     for ax, (name, m, params) in zip(axes, masks):
         ax.imshow(m, cmap="Blues", vmin=0, vmax=1.4)
-        ax.set_title(f"{name}\n{params} tham số", fontsize=11)
+        ax.set_title(f"{name}\n{params} tham số", fontsize=15)
         ax.set_xlabel("kênh vào")
         ax.set_ylabel("kênh ra")
         ax.set_xticks(range(n), range(1, n + 1))
@@ -183,8 +184,9 @@ def demo_spatialdropout() -> None:
     save(fig, "spatialdropout", "SpatialDropout2D: khi train, tắt NGUYÊN KÊNH thay vì từng điểm")
 
 
+@plt.rc_context({"font.size": 15, "axes.titlesize": 16, "legend.fontsize": 14})
 def demo_residual() -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4))
+    fig, axes = plt.subplots(1, 2, figsize=(11, 5))
     for model, label in [("plain_deep", "18 khối, không nối tắt"), ("residual_deep", "18 khối + Add")]:
         with open(f"results/history_{model}.json", encoding="utf-8") as f:
             h = json.load(f)

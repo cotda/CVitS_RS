@@ -272,6 +272,22 @@ dưới ~3 điểm chưa đủ để kết luận (đang chạy lặp seed).
 | Residual (Add) | Train được mạng sâu | Gần như không | Mọi mạng sâu |
 | MultiHeadAttention (trong khối Transformer) | Nhìn toàn ảnh, trọng số theo nội dung | O(N²), chậm nhất (CPU 6.8 ms/ảnh) | Cần quan hệ xa, nhiều dữ liệu |
 
+### 5.5 Đợt 3: maxpool, se, spatialdropout, autoencoder
+
+Kernel `foodai-layers4` (code `d3a2e59`, GPU T4, 1 seed). Mốc conv2d: 50.8% test, 0.107 ms/ảnh (đo ở kernel khác).
+Tác dụng và demo của cả 12 layer: [DEMO.md](DEMO.md).
+
+| Model | Top-1 test | Tham số lõi | ms/ảnh (batch 64) |
+|---|---:|---:|---:|
+| se (`Multiply`) | **55.3%** | 293,050 | 0.136 |
+| maxpool | 48.4% | 287,360 | 0.148 |
+| spatialdropout | 44.0% | 287,360 | 0.122 |
+
+| Autoencoder | PSNR test | Vân Nyquist (so với ảnh thật) | MAC decoder |
+|---|---:|---:|---:|
+| `Conv2DTranspose` | 28.7 dB | 1.58x | 56.6M |
+| `UpSampling2D` + `Conv2D` | 27.5 dB | 0.91x | 226.5M |
+
 ### 5.3 Minh hoạ trực quan sự khác nhau giữa 3 layer (`visualize.py`)
 
 | Hình | Cho thấy điều gì |

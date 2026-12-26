@@ -28,14 +28,14 @@ Phạm vi đã mở rộng từ 3 layer lên **12 layer riêng biệt**. Với *
 | 5 | `SeparableConv2D` | `sepconv2d` | có kết quả |
 | 6 | Dilated conv (`dilation_rate=2`) | `dilated` | có kết quả |
 | 7 | `Add` (residual) | `residual`, `residual_deep` | có kết quả |
-| 8 | `MaxPooling2D` | `maxpool` | có code, chưa thấy kết quả |
-| 9 | `Conv2DTranspose` | autoencoder | có code, chưa thấy kết quả |
-| 10 | `UpSampling2D` | autoencoder | có code, chưa thấy kết quả |
-| 11 | `Multiply` (Squeeze-and-Excitation) | `se` | có code (chưa chạy thử), chưa train, chưa có demo |
-| 12 | `SpatialDropout2D` | `spatialdropout` | có code (chưa chạy thử), chưa train |
+| 8 | `MaxPooling2D` | `maxpool` | có kết quả |
+| 9 | `Conv2DTranspose` | autoencoder | có kết quả |
+| 10 | `UpSampling2D` | autoencoder | có kết quả |
+| 11 | `Multiply` (Squeeze-and-Excitation) | `se` | có kết quả |
+| 12 | `SpatialDropout2D` | `spatialdropout` | có kết quả |
 
-**Dạng demo đề xuất (chưa duyệt):** mỗi layer một hình `ảnh món ăn gốc → qua layer → kết quả` kèm một
-câu giới thiệu; làm thử `MaxPooling2D` để duyệt bố cục trước khi làm các layer còn lại.
+**Dạng demo đang dùng:** mỗi layer có hình "cách hoạt động" bằng ô số và hình kết quả trên ảnh món ăn.
+Tổng hợp ở `01_layers_tensorflow/DEMO.md`, slide ở `slides/slides_02.tex`.
 
 ## Thiết kế thí nghiệm (phần 01)
 - **Dữ liệu:** Food-101 qua `tensorflow_datasets` (`"food101"`), lọc **20 lớp**, resize **128x128**.
