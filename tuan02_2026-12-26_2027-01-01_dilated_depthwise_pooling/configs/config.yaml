@@ -1,0 +1,70 @@
+# Cấu hình tuần 02 — mục A: dilated + depthwise cho ảnh rộng.
+# Đường dẫn tương đối tính từ thư mục tuần 02.
+# NGUYÊN TẮC: giữa các model chỉ khác `model.variants`; mọi thứ còn lại giống nhau (và giống tuần 01).
+
+# ---------------- Thí nghiệm A ----------------
+experiment:
+  datasets: [resisc45, food101]
+  models: [separable, dw_dilated2, dw_dilated_mix, conv2d, dilated]
+  seeds: [42, 1, 2]
+  baseline: separable         # mốc để tính chênh lệch
+deterministic: false
+
+# ---------------- Dữ liệu ----------------
+data:
+  img_size: 128
+  batch_size: 64
+  num_classes: 20
+  resisc45:
+    # Hai nhóm lớp do người làm tự xếp bằng mắt, không phải nhãn có sẵn của bộ dữ liệu.
+    groups:
+      vat_the:                # nhận ra nhờ một vài vật thể
+        [airplane, baseball_diamond, basketball_court, bridge, church,
+         intersection, roundabout, ship, storage_tank, tennis_court]
+      bo_cuc:                 # nhận ra nhờ cách sắp xếp trên diện rộng
+        [airport, commercial_area, dense_residential, golf_course, harbor,
+         industrial_area, parking_lot, railway_station, rectangular_farmland, sparse_residential]
+  food101:
+    val_fraction: 0.1         # 20 lớp đầu, chia train/val/test giống hệt tuần 01
+
+# ---------------- Augmentation (giống tuần 01) ----------------
+augmentation:
+  random_flip: horizontal
+  random_rotation: 0.05
+  random_zoom: 0.1
+  random_contrast: 0.1
+
+# ---------------- Model ----------------
+model:
+  stem_filters: 32
+  kernel_size: 3
+  dropout: 0.2
+  # [số kênh ra, stride] của 5 khối, giống tuần 01
+  blocks: [[32, 1], [64, 2], [64, 1], [128, 2], [128, 1]]
+  # dilation của từng khối. Khối stride 2 bắt buộc để 1 (Keras không cho stride > 1 cùng dilation > 1).
+  variants:
+    separable:      {conv: depthwise, dilations: [1, 1, 1, 1, 1]}
+    dw_dilated2:    {conv: depthwise, dilations: [2, 1, 2, 1, 2]}
+    dw_dilated_mix: {conv: depthwise, dilations: [1, 1, 2, 1, 3]}
+    conv2d:         {conv: standard, dilations: [1, 1, 1, 1, 1]}
+    dilated:        {conv: standard, dilations: [2, 1, 2, 1, 2]}
+
+# ---------------- Huấn luyện (giống tuần 01) ----------------
+train:
+  epochs: 20
+  learning_rate: 1.0e-3
+  weight_decay: 1.0e-4
+  mixed_precision: true
+
+# ---------------- Đánh giá ----------------
+eval:
+  distance_scales: [1.0, 0.75, 0.5, 0.25]   # tỉ lệ thu nhỏ nội dung ảnh test ("bay cao dần")
+  erf_images: 64              # số ảnh lấy trung bình khi đo vùng nhìn
+  erf_examples: [airport, airplane, harbor]   # lớp dùng làm ảnh minh hoạ vùng nhìn
+
+# ---------------- Đường dẫn ----------------
+paths:
+  data_dir: data
+  checkpoint_dir: checkpoints
+  results_dir: results
+  figures_dir: figures

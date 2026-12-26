@@ -1,0 +1,219 @@
+"""Đẩy mục A (tuần 02) lên Kaggle qua API, chờ xong thì tải kết quả về. Rút gọn từ bản tuần 01.
+
+Kernel clone repo public tại commit HEAD -> phải commit + push trước.
+
+Cách dùng (chạy từ trong thư mục tuần 02):
+    # 1 seed ảnh vệ tinh, để xem hình trước
+    python kaggle/push_kernel.py --slug foodai-02a-resisc-s42 --args "--datasets resisc45 --seeds 42" --token-file ../kaggle_api.json --wait
+    # chạy đủ theo config
+    python kaggle/push_kernel.py --slug foodai-02a-full --token-file ../kaggle_api.json --wait
+
+Kết quả tải về: kaggle/outputs/<tên kernel>/ (đã .gitignore), kèm log.txt.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PROJECT = HERE.parent.name  # tên folder tuần, dùng làm thư mục chạy trên Kaggle
+DATA_DIR = "/tmp/data"
+ACCELERATOR = "NvidiaTeslaT4"
+TERMINAL = ("COMPLETE", "ERROR", "CANCEL")
+
+# Script chạy trên Kaggle. Các chỗ __REPO__, __COMMIT__, __PROJECT__, __STEPS__ được điền khi đẩy.
+RUNNER_TEMPLATE = r'''"""FoodAI tuần 02 — kernel sinh tự động bởi kaggle/push_kernel.py (không sửa tay)."""
+import os, subprocess, sys
+
+REPO = "__REPO__"
+COMMIT = "__COMMIT__"
+STEPS = __STEPS__
+WORK = "/kaggle/working"
+PROJ = WORK + "/repo/__PROJECT__"
+os.environ["PYTHONUNBUFFERED"] = "1"
+
+failed = []
+def run(cmd, cwd=None):
+    bar = "=" * 80
+    print(f"\n{bar}\n$ {cmd}\n{bar}", flush=True)
+    rc = subprocess.run(cmd, shell=True, cwd=cwd).returncode
+    if rc != 0:
+        print(f"!!! LỖI (exit {rc}): {cmd}", flush=True)
+        failed.append(cmd)
+    return rc
+
+run(f"git clone -q {REPO} {WORK}/repo && cd {WORK}/repo && git checkout -q {COMMIT} && git log --oneline -1")
+run("nvidia-smi --query-gpu=name,memory.total --format=csv || echo 'Không có GPU (kernel CPU)'")
+run("pip list 2>/dev/null | grep -i -E '^(tensorflow|keras|tensorflow-datasets) '")
+for cmd in STEPS:
+    if failed:
+        break
+    run(cmd, cwd=PROJ)
+
+if failed:
+    sys.exit("Các bước lỗi: " + " | ".join(failed))
+'''
+
+
+def sh(args: list[str]) -> str:
+    """Chạy lệnh, trả stdout; báo lỗi kèm stderr nếu thất bại."""
+    r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        raise SystemExit(f"Lệnh lỗi: {' '.join(args)}\n{r.stdout}\n{r.stderr}")
+    return r.stdout.strip()
+
+
+def kaggle(*args: str) -> str:
+    return sh([sys.executable, "-m", "kaggle", *args])
+
+
+def load_token(token_file: str | None, token_key: str | None = None) -> None:
+    """Nạp khoá Kaggle vào biến môi trường (không in ra).
+
+    `token_key`: tên khoá trong file JSON khi file chứa nhiều token (nhiều tài khoản).
+    """
+    if token_file is None:
+        if not (os.environ.get("KAGGLE_API_TOKEN") or os.environ.get("KAGGLE_KEY")):
+            raise SystemExit("Thiếu khoá: đặt KAGGLE_API_TOKEN hoặc dùng --token-file")
+        return
+    with open(token_file, encoding="utf-8") as f:
+        d = json.load(f)
+    if token_key is not None:
+        if token_key not in d:
+            raise SystemExit(f"Không có khoá '{token_key}' trong {token_file}. Có: {list(d)}")
+        os.environ["KAGGLE_API_TOKEN"] = d[token_key]
+    elif "key" in d:  # kiểu cũ kaggle.json
+        os.environ["KAGGLE_USERNAME"], os.environ["KAGGLE_KEY"] = d["username"], d["key"]
+    else:  # access token mới (KGAT_...), lấy giá trị chuỗi đầu tiên
+        os.environ["KAGGLE_API_TOKEN"] = next(v for v in d.values() if isinstance(v, str))
+
+
+def kaggle_username() -> str:
+    if os.environ.get("KAGGLE_USERNAME"):
+        return os.environ["KAGGLE_USERNAME"]
+    m = re.search(r"username:\s*(\S+)", kaggle("config", "view"))
+    if not m:
+        raise SystemExit("Không lấy được username Kaggle (kaggle config view)")
+    return m.group(1)
+
+
+def repo_info() -> tuple[str, str]:
+    """(URL https của origin, commit HEAD). Dừng nếu commit chưa push."""
+    url = sh(["git", "remote", "get-url", "origin"])
+    m = re.match(r"git@github\.com:(.+)", url)
+    if m:
+        url = f"https://github.com/{m.group(1)}"
+    commit = sh(["git", "rev-parse", "HEAD"])
+    if not sh(["git", "branch", "-r", "--contains", commit]):
+        raise SystemExit(f"Commit {commit[:7]} chưa được push — Kaggle sẽ không clone được.")
+    if sh(["git", "status", "--porcelain", "--untracked-files=no"]):
+        print("CẢNH BÁO: có thay đổi chưa commit — kernel chỉ chạy code của commit đã push.")
+    return url, commit
+
+
+def build_steps(steps: list[str], extra: str) -> list[str]:
+    """Lệnh cho từng bước; `extra` là tham số chung của train và evaluate (vd "--datasets resisc45 --seeds 42")."""
+    known = {
+        "smoke": "python -m src.smoke",
+        "train": f"python -m src.train --data-dir {DATA_DIR} {extra}".strip(),
+        "evaluate": f"python -m src.evaluate --data-dir {DATA_DIR} {extra}".strip(),
+        "plot": "python -m src.plot",
+    }
+    wrong = [s for s in steps if s not in known]
+    if wrong:
+        raise SystemExit(f"Bước không hợp lệ: {wrong}. Có: {list(known)}")
+    return [known[s] for s in steps]
+
+
+def clean_log(raw_log: Path, out: Path) -> None:
+    """Log Kaggle (JSON) -> văn bản, bỏ các dòng thanh tiến trình."""
+    text = raw_log.read_text(encoding="utf-8")
+    try:
+        text = "".join(e.get("data", "") for e in json.loads(text))
+    except json.JSONDecodeError:
+        pass
+    lines = [ln for ln in text.splitlines() if ln.strip() and "%|" not in ln and "[A" not in ln]
+    out.write_text("\n".join(lines), encoding="utf-8")
+
+
+def wait_and_download(kernel_id: str, slug: str, poll_s: int = 60) -> str:
+    while True:
+        status = kaggle("kernels", "status", kernel_id)
+        print(time.strftime("%H:%M:%S"), status, flush=True)
+        if any(t in status for t in TERMINAL):
+            break
+        time.sleep(poll_s)
+    out_dir = HERE / "outputs" / slug
+    out_dir.mkdir(parents=True, exist_ok=True)
+    kaggle("kernels", "output", kernel_id, "-p", str(out_dir), "-o")
+    raw = out_dir / f"{slug}.log"
+    if raw.exists():
+        clean_log(raw, out_dir / "log.txt")
+        print(f"Log: {out_dir / 'log.txt'}")
+    print(f"Kết quả tải về: {out_dir}")
+    return status
+
+
+def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    p = argparse.ArgumentParser(description="Đẩy mục A tuần 02 lên Kaggle")
+    p.add_argument("--slug", required=True, help="Tên kernel trên Kaggle")
+    p.add_argument("--steps", default="smoke,train,evaluate,plot")
+    p.add_argument("--args", default="", help='Tham số cho train và evaluate, vd "--datasets resisc45 --seeds 42"')
+    p.add_argument("--token-file", default=None)
+    p.add_argument("--token-key", default=None, help="Tên token trong file khi file chứa nhiều tài khoản")
+    p.add_argument("--wait", action="store_true", help="Chờ chạy xong rồi tải output về")
+    p.add_argument("--print-only", action="store_true", help="Chỉ in các lệnh sẽ chạy, không đẩy")
+    args = p.parse_args()
+    steps = build_steps(args.steps.split(","), args.args)
+    if args.print_only:
+        print("\n".join([PROJECT, *steps]))
+        return
+
+    load_token(args.token_file, args.token_key)
+    user = kaggle_username()
+    repo, commit = repo_info()
+    slug = args.slug
+    kernel_id = f"{user}/{slug}"
+
+    runner = (RUNNER_TEMPLATE.replace("__REPO__", repo).replace("__PROJECT__", PROJECT)
+              .replace("__COMMIT__", commit)
+              .replace("__STEPS__", json.dumps(steps, ensure_ascii=False)))
+    meta = {
+        "id": kernel_id,
+        "title": slug.replace("-", " "),  # Kaggle suy ra slug từ title -> phải khớp với id
+        "code_file": "run.py",
+        "language": "python",
+        "kernel_type": "script",
+        "is_private": True,
+        "enable_gpu": True,
+        "enable_tpu": False,
+        "enable_internet": True,
+        "dataset_sources": [],
+        "competition_sources": [],
+        "kernel_sources": [],
+        "model_sources": [],
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        Path(tmp, "run.py").write_text(runner, encoding="utf-8")
+        Path(tmp, "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        print(f"Đẩy {kernel_id} | commit {commit[:7]} | các bước: {steps}")
+        print(kaggle("kernels", "push", "-p", tmp, "--accelerator", ACCELERATOR))
+
+    if args.wait:
+        status = wait_and_download(kernel_id, slug)
+        if "COMPLETE" not in status:
+            raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
