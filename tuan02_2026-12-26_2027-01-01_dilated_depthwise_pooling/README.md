@@ -88,6 +88,8 @@ python kaggle/push_kernel.py --slug foodai-02a-resisc-s42 --args "--datasets res
 python kaggle/push_kernel.py --slug foodai-02a-full --token-file ../kaggle_api.json --wait
 ```
 
+Tự chạy tay: import `kaggle/notebooks/foodai-02a.ipynb` vào Kaggle, bật GPU T4 và Internet, rồi Run All.
+
 Kết quả: `results/a_summary.md` (bảng) và `figures/a1_*.png` … `a5_*.png`.
 
 ### B. Grouped + depthwise
