@@ -1,5 +1,5 @@
 # Cấu hình thí nghiệm Phần 01 — dùng CHUNG cho mọi model để so sánh công bằng.
-# Đường dẫn tương đối tính từ thư mục 01_layers_tensorflow/.
+# Đường dẫn tương đối tính từ thư mục tuan01_2026-11-29_2026-12-26_layers_tensorflow/.
 #
 # NGUYÊN TẮC: chỉ được thay phần `model.<tên model>` giữa các lần chạy.
 # Mọi thứ còn lại (dữ liệu, augmentation, stem, head, optimizer, epoch, seed) giữ nguyên.

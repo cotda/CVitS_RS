@@ -14,7 +14,7 @@ Cách làm cho công bằng:
       một lần chạy, cùng máy.
     - Ghi thêm số phép nhân-cộng (MAC) đếm từ chính các layer Conv/Depthwise/Dense để đối chiếu.
 
-Cách dùng (chạy từ 01_layers_tensorflow/):
+Cách dùng (chạy từ tuan01_2026-11-29_2026-12-26_layers_tensorflow/):
     python -m src.speed_cpu --models depthwise conv2d --checkpoint-dir /kaggle/input
 
 Đầu ra:

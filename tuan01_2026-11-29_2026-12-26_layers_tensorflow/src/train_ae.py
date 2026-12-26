@@ -15,7 +15,7 @@ tập test chỉ dùng ở bước đánh giá cuối.
       tỉ lệ > 1 nghĩa là ảnh tái tạo có vân bàn cờ nhiều hơn ảnh thật.
     - Tham số encoder / decoder, MAC, tốc độ suy luận ms/ảnh (GPU, batch 1 và 64)
 
-Cách dùng (chạy từ 01_layers_tensorflow/):
+Cách dùng (chạy từ tuan01_2026-11-29_2026-12-26_layers_tensorflow/):
     python -m src.train_ae --models ae_transpose ae_upsample --dry-run     # build + lưu/load, không cần dữ liệu
     python -m src.train_ae --models ae_transpose ae_upsample --data-dir /tmp/tfds
 

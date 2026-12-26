@@ -67,7 +67,7 @@ Input(128x128x3) -> Stem -> [Khối lõi] -> GlobalAvgPool -> Dropout -> Dense(2
 ## 4. Cách chạy
 
 ```bash
-cd 01_layers_tensorflow
+cd tuan01_2026-11-29_2026-12-26_layers_tensorflow
 python -m src.train --model depthwise --dry-run          # chỉ build model + in số tham số
 python -m src.train --model depthwise --epochs 2         # chạy thử nhanh
 python -m src.train --model depthwise --config configs/config.yaml
@@ -80,7 +80,7 @@ Trên Kaggle: mở `notebooks/run_all.ipynb` và chạy toàn bộ.
 
 ```bash
 pip install kaggle
-cd 01_layers_tensorflow
+cd tuan01_2026-11-29_2026-12-26_layers_tensorflow
 # commit + push trước: kernel clone đúng commit HEAD từ GitHub
 python kaggle/push_kernel.py --model depthwise --token-file ../kaggle_api.json --wait
 ```
@@ -352,7 +352,7 @@ Tác dụng và demo của cả 12 layer: [DEMO.md](DEMO.md).
 ## 8. Cấu trúc thư mục
 
 ```
-01_layers_tensorflow/
+tuan01_2026-11-29_2026-12-26_layers_tensorflow/
 ├── README.md
 ├── configs/config.yaml
 ├── notes/            # conv2d.md, depthwise.md, attention.md

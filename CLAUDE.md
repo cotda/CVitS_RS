@@ -2,11 +2,17 @@
 
 ## Tổng quan
 - **Task lớn:** Nghiên cứu Computer Vision cho bài toán phân loại ảnh món ăn.
-- **Phần 01:** `01_layers_tensorflow/` — nghiên cứu & thực nghiệm các layer xử lý ảnh tĩnh
+- **Phần 01:** `tuan01_2026-11-29_2026-12-26_layers_tensorflow/` — nghiên cứu & thực nghiệm các layer xử lý ảnh tĩnh
   bằng TensorFlow/Keras. Ban đầu 3 layer dưới đây, nay là 12 layer (xem "Yêu cầu task"):
   1. `Conv2D`
   2. `DepthwiseConv2D` (chỉ depthwise, CHƯA thêm Conv 1x1 — số kênh tăng qua `depth_multiplier`)
   3. `MultiHeadAttention`
+
+## Quy ước folder theo tuần
+- Mỗi đợt nghiên cứu một folder ở gốc repo: `tuanNN_<từ ngày>_<đến ngày>_<chủ đề>`, ngày dạng `YYYY-MM-DD`.
+- Tuần 01 (phần 01): `tuan01_2026-11-29_2026-12-26_layers_tensorflow/`. Không ghi việc của tuần sau vào folder này.
+- Tuần 02: `tuan02_2026-12-26_2027-01-01_dilated_depthwise_pooling/` — dilated + depthwise cho ảnh vệ tinh/tầm xa, grouped + depthwise, mức MaxPooling, cỡ ảnh vào 32 hay 64. Kế hoạch ở `README.md` trong folder.
+- Thêm folder mới thì thêm một dòng vào bảng trong `README.md` gốc.
 
 ## Yêu cầu task phần 01 (bản chốt 2026-12-25)
 Phạm vi đã mở rộng từ 3 layer lên **12 layer riêng biệt**. Với **mỗi layer**, task gồm 3 phần:
@@ -35,7 +41,7 @@ Phạm vi đã mở rộng từ 3 layer lên **12 layer riêng biệt**. Với *
 | 12 | `SpatialDropout2D` | `spatialdropout` | có kết quả |
 
 **Dạng demo đang dùng:** mỗi layer có hình "cách hoạt động" bằng ô số và hình kết quả trên ảnh món ăn.
-Tổng hợp ở `01_layers_tensorflow/DEMO.md`, slide ở `slides/slides_02.tex`.
+Tổng hợp ở `tuan01_2026-11-29_2026-12-26_layers_tensorflow/DEMO.md`, slide ở `slides/slides_02.tex`.
 
 ## Thiết kế thí nghiệm (phần 01)
 - **Dữ liệu:** Food-101 qua `tensorflow_datasets` (`"food101"`), lọc **20 lớp**, resize **128x128**.
@@ -53,14 +59,14 @@ Mỗi model mới: tạo file trong `src/models/` rồi đăng ký vào `MODEL_R
 
 ## Quy ước code
 - Comment, docstring, README viết bằng **tiếng Việt**.
-- Mọi siêu tham số đọc từ `01_layers_tensorflow/configs/config.yaml` — không hard-code trong code.
-- Chạy lệnh từ trong `01_layers_tensorflow/`, dạng module: `python -m src.train --model depthwise`.
+- Mọi siêu tham số đọc từ `tuan01_2026-11-29_2026-12-26_layers_tensorflow/configs/config.yaml` — không hard-code trong code.
+- Chạy lệnh từ trong `tuan01_2026-11-29_2026-12-26_layers_tensorflow/`, dạng module: `python -m src.train --model depthwise`.
 - Ảnh đầu vào giữ dải **[0, 255]** (float32); việc chuẩn hoá nằm trong Stem của từng model
   (EfficientNetB0 của Keras đã tự chuẩn hoá bên trong).
 - Kết quả ghi vào `results/` (csv/json), biểu đồ vào `figures/`, checkpoint vào `checkpoints/` (không commit).
 
 ## Chạy trên Kaggle
-- `python kaggle/push_kernel.py --model <tên> --token-file ../kaggle_api.json --wait` (từ `01_layers_tensorflow/`).
+- `python kaggle/push_kernel.py --model <tên> --token-file ../kaggle_api.json --wait` (từ `tuan01_2026-11-29_2026-12-26_layers_tensorflow/`).
 - Kernel clone repo public tại commit HEAD → phải commit + push trước.
 - Khoá `kaggle_api.json` ở gốc repo, đã .gitignore — không in, không commit.
 

@@ -1,6 +1,6 @@
 """Minh hoạ trực quan sự khác nhau giữa 3 layer (Conv2D / DepthwiseConv2D / MultiHeadAttention).
 
-Cách dùng (chạy từ thư mục 01_layers_tensorflow/, sau khi đã có checkpoint):
+Cách dùng (chạy từ thư mục tuan01_2026-11-29_2026-12-26_layers_tensorflow/, sau khi đã có checkpoint):
     python -m src.visualize --models depthwise conv2d attention
     python -m src.visualize --models depthwise conv2d attention --checkpoint-dir /kaggle/input --data-dir /tmp/tfds
 

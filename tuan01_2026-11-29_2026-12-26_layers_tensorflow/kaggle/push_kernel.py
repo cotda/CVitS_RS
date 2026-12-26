@@ -1,7 +1,7 @@
 """Đẩy một lần chạy lên Kaggle (GPU T4) qua Kaggle API, tuỳ chọn chờ xong và tải kết quả về.
 
 Kernel trên Kaggle sẽ: git clone repo (public) -> checkout đúng commit -> chạy các bước
-(train / diagnose / evaluate) trong 01_layers_tensorflow/. Dữ liệu tfds để ở /tmp/tfds
+(train / diagnose / evaluate) trong tuan01_2026-11-29_2026-12-26_layers_tensorflow/. Dữ liệu tfds để ở /tmp/tfds
 (ngoài /kaggle/working) để output tải về gọn.
 
 Yêu cầu:
@@ -10,7 +10,7 @@ Yêu cầu:
     - Khoá API: biến môi trường KAGGLE_API_TOKEN, hoặc --token-file (file JSON chứa token;
       hỗ trợ cả kiểu cũ {"username": ..., "key": ...}). KHÔNG commit file khoá.
 
-Cách dùng (chạy từ 01_layers_tensorflow/):
+Cách dùng (chạy từ tuan01_2026-11-29_2026-12-26_layers_tensorflow/):
     python kaggle/push_kernel.py --model depthwise --token-file ../kaggle_api.json --wait
     python kaggle/push_kernel.py --model depthwise --epochs 2 --steps train --token-file ../kaggle_api.json
 
@@ -30,11 +30,12 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+PROJECT = HERE.parent.name  # tên folder của tuần, tự lấy nên copy sang tuần mới không phải sửa
 DATA_DIR = "/tmp/tfds"
 ACCELERATOR = "NvidiaTeslaT4"
 TERMINAL = ("COMPLETE", "ERROR", "CANCEL")
 
-# Script chạy trên Kaggle. Các chỗ __REPO__, __COMMIT__, __STEPS__ được điền khi đẩy.
+# Script chạy trên Kaggle. Các chỗ __REPO__, __COMMIT__, __PROJECT__, __STEPS__ được điền khi đẩy.
 RUNNER_TEMPLATE = r'''"""FoodAI Phần 01 — kernel sinh tự động bởi kaggle/push_kernel.py (không sửa tay)."""
 import os, subprocess, sys
 
@@ -42,7 +43,7 @@ REPO = "__REPO__"
 COMMIT = "__COMMIT__"
 STEPS = __STEPS__
 WORK = "/kaggle/working"
-PROJ = WORK + "/repo/01_layers_tensorflow"
+PROJ = WORK + "/repo/__PROJECT__"
 os.environ["PYTHONUNBUFFERED"] = "1"
 
 failed = []
@@ -202,7 +203,7 @@ def build_notebook(repo: str, commit: str, steps: list[str], datasets: list[str]
 
     Mỗi bước 1 cell; cell cuối nén results/, figures/, checkpoints/ thành /kaggle/working/<slug>_outputs.zip.
     """
-    proj = "/kaggle/working/repo/01_layers_tensorflow"
+    proj = f"/kaggle/working/repo/{PROJECT}"
 
     def code(src: str) -> dict:
         return {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": src}
@@ -280,7 +281,7 @@ def main() -> None:
     steps = build_steps(args.model, args.steps.split(","), args.epochs, "/kaggle/input" if args.dataset else None,
                         args.vis_tag)
 
-    runner = (RUNNER_TEMPLATE.replace("__REPO__", repo)
+    runner = (RUNNER_TEMPLATE.replace("__REPO__", repo).replace("__PROJECT__", PROJECT)
               .replace("__COMMIT__", commit)
               .replace("__STEPS__", json.dumps(steps, ensure_ascii=False)))
     meta = {

@@ -18,7 +18,7 @@
 \usepackage{fontawesome5}
 \usepackage{hyperref}
 \usepackage{listings}
-\graphicspath{{../figures/}}   % hình lấy trực tiếp từ 01_layers_tensorflow/figures/
+\graphicspath{{../figures/}}   % hình lấy trực tiếp từ tuan01_2026-11-29_2026-12-26_layers_tensorflow/figures/
 
 %=============================================================
 %  1. TEMPLATE CUSTOMIZATION (Màu sắc, Logo và Thông tin)
@@ -43,9 +43,9 @@
 %=============================================================
 %  2. THÔNG TIN BÁO CÁO (Metadata)
 %=============================================================
-\title[FoodAI -- Phần 01]{12 layer xử lý ảnh: tác dụng, khi nào dùng, demo}
+\title[FoodAI -- Phần 01]{12 layer xử lý ảnh: tác dụng, trường hợp dùng, demo}
 \subtitle{FoodAI -- Phần 01}
-\author{}
+\author{Kết}
 \date{}
 
 %=============================================================
@@ -559,44 +559,6 @@
 \scriptsize Top-1 44,0\% (không dùng: 50,8\%). Sau 20 epoch model \highlight{chưa học đủ}; muốn so công bằng cần train lâu hơn.
 \end{accentbox}
 \end{columns}
-\end{frame}
-
-\section{Tổng kết}
-\begin{frame}{Tổng hợp 12 layer}
-\centering\scriptsize
-\renewcommand{\arraystretch}{1.12}
-\begin{tabular}{@{}L{3.3cm}L{6.2cm}L{4.2cm}@{}}
-\toprule
-\textbf{Layer} & \textbf{Tác dụng} & \textbf{Kết quả} \\
-\midrule
-Conv2D & Lọc không gian và trộn kênh & Top-1 50,8\% (mốc) \\
-DepthwiseConv2D & Lọc từng kênh, không trộn & 36,6\% \\
-SeparableConv2D & Lọc từng kênh rồi trộn $1\times1$ & 53,5\% \\
-Grouped conv & Trộn trong từng nhóm kênh & 45,9\% \\
-Dilated conv & Nhìn rộng hơn, cùng tham số & 53,2\% \\
-MaxPooling2D & Thu nhỏ, giữ giá trị lớn nhất & 48,4\% \\
-UpSampling2D & Phóng to theo quy tắc cố định & PSNR 27,5 dB \\
-Conv2DTranspose & Phóng to bằng kernel học được & PSNR 28,7 dB \\
-MultiHeadAttention & Gộp thông tin từ mọi vị trí & 48,7\% (khối Transformer) \\
-Multiply (SE) & Chấm trọng số cho từng kênh & 55,3\% \\
-Add (residual) & Giúp mạng sâu dễ train & 18 khối: 54,5\% so với 48,4\% \\
-SpatialDropout2D & Tắt nguyên kênh khi train & 44,0\% \\
-\bottomrule
-\end{tabular}
-\end{frame}
-
-\begin{frame}{Kết luận: chọn layer theo nhu cầu}
-\begin{uitbox}{\faBullseye\; Nên chọn gì}
-\small \begin{itemize}
-\item \kw{Muốn chính xác hơn}: thêm SE; mạng sâu thì dùng Add.
-\item \kw{Muốn nhẹ}: SeparableConv2D (ít tham số hơn Conv2D khoảng 8 lần, không mất độ chính xác).
-\item \kw{Muốn nhìn rộng}: dilated conv hoặc attention, đổi lại chậm hơn.
-\item \kw{Muốn sinh lại ảnh}: Conv2DTranspose (sát ảnh hơn) hoặc UpSampling + Conv (ít vân lặp hơn).
-\end{itemize}
-\end{uitbox}
-\begin{accentbox}{\faExclamationTriangle\; Hạn chế}
-\small Ảnh nhỏ, 20 lớp, 20 epoch, phần lớn chỉ 1 seed. Kết quả có thể khác khi mạng lớn hơn hoặc train lâu hơn.
-\end{accentbox}
 \end{frame}
 
 \end{document}

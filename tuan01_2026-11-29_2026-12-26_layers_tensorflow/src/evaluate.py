@@ -1,6 +1,6 @@
 """Đánh giá các model đã train trên tập TEST — bước cuối, dùng để báo cáo kết quả.
 
-Cách dùng (chạy từ thư mục 01_layers_tensorflow/):
+Cách dùng (chạy từ thư mục tuan01_2026-11-29_2026-12-26_layers_tensorflow/):
     python -m src.evaluate --models depthwise conv2d attention
     python -m src.evaluate --models depthwise conv2d attention --checkpoint-dir /kaggle/input --data-dir /tmp/tfds
 

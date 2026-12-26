@@ -23,4 +23,4 @@ kaggle_api.json
 kaggle.json
 
 # Output tải về từ Kaggle
-01_layers_tensorflow/kaggle/outputs/
+/*/kaggle/outputs/

@@ -1,6 +1,6 @@
 """Chẩn đoán sau khi train: pipeline có lỗi không, và cái gì chi phối thời gian/epoch.
 
-Cách dùng (chạy từ thư mục 01_layers_tensorflow/, SAU khi đã train):
+Cách dùng (chạy từ thư mục tuan01_2026-11-29_2026-12-26_layers_tensorflow/, SAU khi đã train):
     python -m src.diagnose --model depthwise --data-dir /tmp/tfds
 
 KHÔNG dùng tập test (test chỉ dành cho evaluate.py, để giữ công bằng).

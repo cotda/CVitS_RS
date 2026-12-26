@@ -1,6 +1,6 @@
 """Huấn luyện MỘT model theo tên, với điều kiện train giống nhau cho mọi model.
 
-Cách dùng (chạy từ thư mục 01_layers_tensorflow/):
+Cách dùng (chạy từ thư mục tuan01_2026-11-29_2026-12-26_layers_tensorflow/):
     python -m src.train --model depthwise --dry-run       # chỉ build model, in tham số (không cần dữ liệu)
     python -m src.train --model depthwise --epochs 2      # chạy thử nhanh
     python -m src.train --model depthwise                 # chạy đủ theo config
