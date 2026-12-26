@@ -3,6 +3,32 @@
 > Trạng thái: mục A đã có code, **chưa có kết quả**; mục B, C, D mới là kế hoạch. Nối tiếp
 > [tuần 01](../tuan01_2026-11-29_2026-12-26_layers_tensorflow/README.md).
 
+## 0. Đang làm tới đâu (cập nhật 2026-12-26)
+
+**Đọc phần này trước khi làm tiếp ở máy khác hoặc phiên chat mới.**
+
+| Việc | Trạng thái |
+|---|---|
+| Code mục A | Xong. Mới chạy thử bằng ảnh ngẫu nhiên, **chưa chạy với dữ liệu thật và GPU** |
+| Notebook `kaggle/notebooks/foodai-02a.ipynb` | Xong, chờ chạy tay trên Kaggle |
+| Kết quả mục A | Chưa có. Lần đẩy qua API bị huỷ khi còn xếp hàng chờ GPU |
+| Mục B, C, D | Mới có kế hoạch, chưa có code |
+
+**Việc tiếp theo**
+1. Chạy notebook lượt thử (ảnh vệ tinh, 1 seed), xem hình và bắt lỗi.
+2. Ổn thì chạy đủ: 2 bộ dữ liệu, 3 seed, 30 lần train.
+3. Giải nén `foodai-02a_outputs.zip`, chép `results/` và `figures/` vào folder này, rồi viết nhận xét cho mục A.
+4. Viết code mục B, C, D.
+
+**Những điều đã chốt**
+- "32/64" trong đề bài là **cỡ ảnh vào**, không phải số kênh.
+- Mục A và B hỏi dilated và grouped có **ghép được với depthwise** không, không phải so hơn kém từng layer.
+- Người làm tự chạy notebook trên Kaggle, không đẩy qua API nữa.
+- Ưu tiên hình nhìn vào là hiểu. Hình chính dự kiến: A1 (vùng nhìn trên ảnh thật) và B2 (bảng kênh vào → kênh ra).
+- 1 seed chỉ để kiểm tra code; kết luận cần đủ 3 seed.
+
+**Không có trên GitHub:** `kaggle_api.json` (chỉ cần khi đẩy qua API), dữ liệu và checkpoint.
+
 ## 1. Đề bài và câu hỏi cần trả lời
 
 | # | Đề bài | Câu hỏi |
