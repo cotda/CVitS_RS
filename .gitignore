@@ -24,3 +24,4 @@ kaggle.json
 
 # Output tải về từ Kaggle
 /*/kaggle/outputs/
+/*/kaggle/results/

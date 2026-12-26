@@ -6,7 +6,7 @@
     python -m src.train --datasets resisc45 --img-size 256 --models separable dw_dilated2
 
 Lần chạy nào đã có kết quả thì bỏ qua, nên bị ngắt giữa chừng thì chạy lại lệnh cũ là được.
-Tập test KHÔNG dùng ở đây; checkpoint chọn theo val_accuracy. Không EarlyStopping, không LR schedule.
+Tập test KHÔNG dùng ở đây; checkpoint chọn theo val_accuracy. Không EarlyStopping. Learning rate giảm theo cosine, chung cho mọi model.
 
 Đầu ra mỗi lần train: checkpoints/<lần chạy>.keras và results/runs/<lần chạy>.json
 """
@@ -59,8 +59,12 @@ def train_one(dataset: str, splits: dict, model_name: str, seed: int, cfg: dict)
 
     t = cfg["train"]
     model = get_model(model_name, cfg)
+    lr = t["learning_rate"]
+    if t["lr_schedule"] == "cosine":  # giảm theo từng bước train, về 0 ở cuối epoch cuối
+        steps = int(np.ceil(len(splits["train"][1]) / cfg["data"]["batch_size"]))
+        lr = tf.keras.optimizers.schedules.CosineDecay(lr, decay_steps=steps * t["epochs"])
     model.compile(
-        optimizer=tf.keras.optimizers.AdamW(learning_rate=t["learning_rate"], weight_decay=t["weight_decay"]),
+        optimizer=tf.keras.optimizers.AdamW(learning_rate=lr, weight_decay=t["weight_decay"]),
         loss="sparse_categorical_crossentropy", metrics=["accuracy"],
     )
     timer = EpochTimer()

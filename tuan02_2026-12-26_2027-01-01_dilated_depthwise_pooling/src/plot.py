@@ -8,6 +8,7 @@
     figures/a3_tam_xa_<bộ>.png       Top-1 khi nội dung ảnh nhỏ dần
     figures/a4_nhom_lop_<bộ>.png     Top-1 theo nhóm lớp (chỉ RESISC45)
     figures/a5_do_chinh_xac.png      Top-1 các model trên mọi bộ dữ liệu
+    figures/a6_duong_val_<bộ>.png    độ chính xác val theo epoch (kiểm tra train có ổn định không)
     results/a_summary.md             bảng trung bình ± độ lệch chuẩn và chênh lệch so với mốc
 """
 
@@ -157,6 +158,24 @@ def plot_accuracy(evals: list[dict], out: Path) -> None:
     save(fig, out)
 
 
+def plot_history(ev: dict, runs_dir: Path, out: Path) -> None:
+    """Đường val theo epoch của từng lần train. Cuối đường mà còn nhảy mạnh thì chưa nên tin chênh lệch nhỏ."""
+    fig, axes = plt.subplots(1, len(ev["models"]), figsize=(3.2 * len(ev["models"]), 3.4), sharey=True, squeeze=False)
+    for ax, m in zip(axes[0], ev["models"]):
+        for seed in ev["seeds"]:
+            run_file = runs_dir / f"{utils.run_name(ev['dataset'], ev['img_size'], m, seed)}.json"
+            val = np.array(utils.load_json(run_file)["history"]["val_accuracy"]) * 100
+            ax.plot(np.arange(1, len(val) + 1), val, lw=1.3, label=f"seed {seed}")
+        ax.set_title(one_line(m), fontsize=9)
+        ax.set_xlabel("epoch")
+        ax.grid(alpha=0.3)
+    axes[0, 0].set_ylabel("Top-1 val (%)")
+    axes[0, 0].legend(fontsize=8)
+    fig.suptitle(title(ev))
+    fig.tight_layout()
+    save(fig, out)
+
+
 def summary(evals: list[dict]) -> str:
     """Bảng Markdown. Chênh lệch được tính theo cặp cùng seed."""
     def vn(x: float, sign: bool = False) -> str:
@@ -203,6 +222,7 @@ def run(cfg: dict) -> None:
             plot_distance(ev, maps, fig / f"a3_tam_xa_{tag}.png")
         if ev["runs"][0]["groups"]:
             plot_groups(ev, fig / f"a4_nhom_lop_{tag}.png")
+        plot_history(ev, res / "runs", fig / f"a6_duong_val_{tag}.png")
     plot_accuracy(evals, fig / "a5_do_chinh_xac.png")
     (res / "a_summary.md").write_text(summary(evals), encoding="utf-8")
     print("Đã ghi", res / "a_summary.md")

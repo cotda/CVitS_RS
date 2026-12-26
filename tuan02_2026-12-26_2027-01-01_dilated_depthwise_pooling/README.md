@@ -11,12 +11,12 @@
 |---|---|
 | Code mục A | Xong. Mới chạy thử bằng ảnh ngẫu nhiên, **chưa chạy với dữ liệu thật và GPU** |
 | Notebook `kaggle/notebooks/foodai-02a.ipynb` | Xong, chờ chạy tay trên Kaggle |
-| Kết quả mục A | Chưa có. Lần đẩy qua API bị huỷ khi còn xếp hàng chờ GPU |
+| Kết quả mục A | Mới có lượt thử 20 epoch (không dùng để kết luận, xem mục 4) |
 | Mục B, C, D | Mới có kế hoạch, chưa có code |
 
 **Việc tiếp theo**
-1. Chạy notebook lượt thử (ảnh vệ tinh, 1 seed), xem hình và bắt lỗi.
-2. Ổn thì chạy đủ: 2 bộ dữ liệu, 3 seed, 30 lần train.
+1. Chạy lại notebook lượt 1 (ảnh vệ tinh, 1 seed, 60 epoch), xem hình `a6` xem val đã ổn định chưa.
+2. Ổn thì chạy đủ 30 lần train, mỗi bộ dữ liệu một lượt.
 3. Giải nén `foodai-02a_outputs.zip`, chép `results/` và `figures/` vào folder này, rồi viết nhận xét cho mục A.
 4. Viết code mục B, C, D.
 
@@ -68,6 +68,9 @@ Các con số này chỉ là mốc tham khảo: không so trực tiếp với �
 ## 4. Thí nghiệm
 
 Giữ nguyên tắc tuần 01: chỉ thay khối lõi, cùng Stem/Head, optimizer, số epoch và augmentation.
+Khác tuần 01: train **60 epoch** với learning rate giảm theo cosine (tuần 01: 20 epoch, cố định). Lý do: lượt thử
+ngày 2026-12-27 (ảnh vệ tinh, seed 42, 20 epoch) có val nhảy rất mạnh (`conv2d`: 68% ở epoch 16, 34% ở epoch 20),
+trong khi các model chỉ chênh nhau 0,5–1,4 điểm.
 Mỗi cấu hình chạy 3 seed, báo trung bình và độ lệch.
 
 ### A. Dilated + depthwise

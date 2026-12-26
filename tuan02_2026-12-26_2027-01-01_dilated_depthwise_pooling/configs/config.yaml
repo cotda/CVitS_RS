@@ -49,9 +49,11 @@ model:
     conv2d:         {conv: standard, dilations: [1, 1, 1, 1, 1]}
     dilated:        {conv: standard, dilations: [2, 1, 2, 1, 2]}
 
-# ---------------- Huấn luyện (giống tuần 01) ----------------
+# ---------------- Huấn luyện ----------------
+# Khác tuần 01 (20 epoch, learning rate cố định): lượt chạy thử với cấu hình đó có val dao động quá mạnh.
 train:
-  epochs: 20
+  epochs: 60
+  lr_schedule: cosine         # giảm dần từ learning_rate về 0, giống nhau cho mọi model
   learning_rate: 1.0e-3
   weight_decay: 1.0e-4
   mixed_precision: true
