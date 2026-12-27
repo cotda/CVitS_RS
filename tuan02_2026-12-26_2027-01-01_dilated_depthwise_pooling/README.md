@@ -119,6 +119,9 @@ python kaggle/push_kernel.py --slug foodai-02a-full --token-file ../kaggle_api.j
 
 Tự chạy tay: import `kaggle/notebooks/foodai-02a.ipynb` vào Kaggle, bật GPU T4 và Internet, rồi Run All.
 
+Bị ngắt giữa chừng: chạy lại cùng lệnh, lần đang dở train tiếp từ epoch đã xong gần nhất (`checkpoints/resume/`).
+Trên Kaggle chỉ được khi file còn: bật Persistence, hoặc gắn output phiên trước vào Input.
+
 Kết quả: `results/a_summary.md` (bảng) và `figures/a1_*.png` … `a5_*.png`.
 
 ### B. Grouped + depthwise

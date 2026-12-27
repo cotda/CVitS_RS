@@ -22,7 +22,9 @@ def run_name(dataset: str, img_size: int, model: str, seed: int) -> str:
 def save_json(obj: dict | list, path: str | Path) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp = path.with_name(path.name + ".part")  # ghi xong mới đổi tên, bị ngắt giữa chừng không hỏng file cũ
+    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
 
 
 def load_json(path: str | Path) -> dict:

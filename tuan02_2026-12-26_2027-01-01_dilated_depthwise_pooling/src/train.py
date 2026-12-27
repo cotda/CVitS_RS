@@ -5,7 +5,9 @@
     python -m src.train --datasets resisc45 --seeds 42         # một phần
     python -m src.train --datasets resisc45 --img-size 256 --models separable dw_dilated2
 
-Lần chạy nào đã có kết quả thì bỏ qua, nên bị ngắt giữa chừng thì chạy lại lệnh cũ là được.
+Bị ngắt giữa chừng thì chạy lại lệnh cũ: lần train đã có kết quả được bỏ qua, lần đang dở train tiếp từ epoch
+đã xong gần nhất (lưu ở checkpoints/resume/). Cần còn nguyên thư mục checkpoints/.
+Phần train tiếp không trùng khít từng số với train liền mạch (thứ tự xáo ảnh và dropout khởi động lại).
 Tập test KHÔNG dùng ở đây; checkpoint chọn theo val_accuracy. Không EarlyStopping. Learning rate giảm theo cosine, chung cho mọi model.
 
 Đầu ra mỗi lần train: checkpoints/<lần chạy>.keras và results/runs/<lần chạy>.json
@@ -14,6 +16,7 @@ Tập test KHÔNG dùng ở đây; checkpoint chọn theo val_accuracy. Không E
 from __future__ import annotations
 
 import argparse
+import shutil
 import time
 from pathlib import Path
 
@@ -38,6 +41,29 @@ class EpochTimer(tf.keras.callbacks.Callback):
         self.times.append(time.perf_counter() - self._t0)
 
 
+class ResumeSaver(tf.keras.callbacks.Callback):
+    """Sau mỗi epoch lưu model (kèm optimizer) và state.json, đủ để train tiếp nếu bị ngắt.
+
+    Model được ghi ra file mới rồi state.json mới trỏ sang, nên ngắt giữa lúc đang ghi vẫn còn bản trước.
+    """
+
+    def __init__(self, folder: Path, state: dict, timer: EpochTimer):
+        super().__init__()
+        self.folder, self.state, self.timer = folder, state, timer
+
+    def on_epoch_end(self, epoch, logs=None):
+        self.folder.mkdir(parents=True, exist_ok=True)
+        for key, value in logs.items():
+            self.state["history"].setdefault(key, []).append(float(value))
+        self.state["times"].append(self.timer.times[-1])
+        self.state.update(epoch=epoch + 1, model=f"epoch{epoch + 1}.keras")
+        self.model.save(self.folder / self.state["model"])
+        utils.save_json(self.state, self.folder / "state.json")
+        for old in self.folder.glob("epoch*.keras"):
+            if old.name != self.state["model"]:
+                old.unlink()
+
+
 def set_policy(cfg: dict) -> None:
     tf.keras.mixed_precision.set_global_policy("mixed_float16" if cfg["train"]["mixed_precision"] else "float32")
 
@@ -58,25 +84,44 @@ def train_one(dataset: str, splits: dict, model_name: str, seed: int, cfg: dict)
     ckpt.parent.mkdir(parents=True, exist_ok=True)
 
     t = cfg["train"]
-    model = get_model(model_name, cfg)
-    lr = t["learning_rate"]
-    if t["lr_schedule"] == "cosine":  # giảm theo từng bước train, về 0 ở cuối epoch cuối
-        steps = int(np.ceil(len(splits["train"][1]) / cfg["data"]["batch_size"]))
-        lr = tf.keras.optimizers.schedules.CosineDecay(lr, decay_steps=steps * t["epochs"])
-    model.compile(
-        optimizer=tf.keras.optimizers.AdamW(learning_rate=lr, weight_decay=t["weight_decay"]),
-        loss="sparse_categorical_crossentropy", metrics=["accuracy"],
-    )
-    timer = EpochTimer()
+    steps = int(np.ceil(len(splits["train"][1]) / cfg["data"]["batch_size"]))
+    resume = Path(cfg["paths"]["checkpoint_dir"]) / "resume" / name
+    setup = {"train": t, "data": cfg["data"], "model": cfg["model"], "augmentation": cfg["augmentation"]}
+    state = utils.load_json(resume / "state.json") if (resume / "state.json").exists() else None
+    if state and state["setup"] != setup:
+        print(f"[{name}] config đã đổi so với lần train dở, train lại từ đầu")
+        state = None
     print(f"\n===== {name} =====", flush=True)
-    hist = model.fit(
+    if state:
+        model = tf.keras.models.load_model(resume / state["model"])  # gồm cả optimizer
+        done = int(model.optimizer.iterations)
+        if done != state["epoch"] * steps:
+            raise RuntimeError(f"{name}: optimizer ở bước {done}, đáng lẽ {state['epoch'] * steps}. "
+                               f"Xoá {resume} để train lại từ đầu.")
+        print(f"[{name}] train tiếp từ epoch {state['epoch'] + 1}/{t['epochs']}", flush=True)
+    else:
+        shutil.rmtree(resume, ignore_errors=True)
+        state = {"setup": setup, "epoch": 0, "history": {}, "times": []}
+        model = get_model(model_name, cfg)
+        lr = t["learning_rate"]
+        if t["lr_schedule"] == "cosine":  # giảm theo từng bước train, về 0 ở cuối epoch cuối
+            lr = tf.keras.optimizers.schedules.CosineDecay(lr, decay_steps=steps * t["epochs"])
+        model.compile(
+            optimizer=tf.keras.optimizers.AdamW(learning_rate=lr, weight_decay=t["weight_decay"]),
+            loss="sparse_categorical_crossentropy", metrics=["accuracy"],
+        )
+    timer = EpochTimer()
+    best_so_far = max(state["history"].get("val_accuracy", []), default=None)  # không ghi đè bằng bản kém hơn
+    model.fit(
         data.make_dataset(splits["train"], cfg, seed=seed),
         validation_data=data.make_dataset(splits["val"], cfg),
-        epochs=t["epochs"], verbose=2,
-        callbacks=[timer, tf.keras.callbacks.ModelCheckpoint(str(ckpt), monitor="val_accuracy", mode="max",
-                                                            save_best_only=True)],
-    ).history
-    hist = {k: [float(v) for v in vals] for k, vals in hist.items()}
+        initial_epoch=state["epoch"], epochs=t["epochs"], verbose=2,
+        callbacks=[timer,
+                   tf.keras.callbacks.ModelCheckpoint(str(ckpt), monitor="val_accuracy", mode="max",
+                                                      save_best_only=True, initial_value_threshold=best_so_far),
+                   ResumeSaver(resume, state, timer)],
+    )
+    hist = state["history"]
     best = int(np.argmax(hist["val_accuracy"]))
     result = {
         "run": name, "dataset": dataset, "model": model_name, "seed": seed, "img_size": cfg["data"]["img_size"],
@@ -84,10 +129,11 @@ def train_one(dataset: str, splits: dict, model_name: str, seed: int, cfg: dict)
         "theoretical_rf": theoretical_rf(model_name, cfg),
         "best_epoch": best + 1, "best_val_accuracy": hist["val_accuracy"][best],
         "train_accuracy_at_best": hist["accuracy"][best],
-        "epoch_time_s": float(np.mean(timer.times[1:] or timer.times)),  # bỏ epoch đầu (biên dịch graph)
+        "epoch_time_s": float(np.mean(state["times"][1:] or state["times"])),  # bỏ epoch đầu (biên dịch graph)
         "history": hist, "tensorflow": tf.__version__, "config": cfg,
     }
     utils.save_json(result, out)
+    shutil.rmtree(resume, ignore_errors=True)
     print(f"[{name}] val tốt nhất = {result['best_val_accuracy']:.4f} (epoch {best + 1}/{t['epochs']}), "
           f"{result['epoch_time_s']:.1f} s/epoch", flush=True)
     return result
