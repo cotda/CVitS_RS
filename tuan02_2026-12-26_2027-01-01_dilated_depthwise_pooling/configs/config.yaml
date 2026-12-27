@@ -25,7 +25,7 @@ data:
         [airport, commercial_area, dense_residential, golf_course, harbor,
          industrial_area, parking_lot, railway_station, rectangular_farmland, sparse_residential]
   food101:
-    val_fraction: 0.1         # 20 lớp đầu, chia train/val/test giống hệt tuần 01
+    val_fraction: 0.1         # 20 lớp đầu; val = 10% của từng lớp trong split train
 
 # ---------------- Augmentation (giống tuần 01) ----------------
 augmentation:

@@ -56,7 +56,7 @@ Các con số này chỉ là mốc tham khảo: không so trực tiếp với �
 | Loại ảnh | Bộ dữ liệu | Dùng |
 |---|---|---|
 | Vệ tinh / chụp từ trên cao | **RESISC45** (45 lớp, 700 ảnh mỗi lớp, 256x256) | 20 lớp = 14.000 ảnh |
-| Vật thể gần | Food-101 | 20 lớp như tuần 01 |
+| Vật thể gần | Food-101 (`ethz/food101` trên Hugging Face) | 20 lớp như tuần 01; 13.500 train, 1.500 val, 5.000 test |
 
 - Chọn RESISC45 thay vì UC Merced vì có 700 ảnh mỗi lớp so với 100. Với ít ảnh như UC Merced, tập test
   quá nhỏ nên khó phân biệt các model chênh nhau vài điểm.
@@ -64,6 +64,9 @@ Các con số này chỉ là mốc tham khảo: không so trực tiếp với �
   Với 20 lớp: khoảng 8.400 train, 2.800 val, 2.800 test.
 - 20 lớp gồm 10 lớp nhận ra nhờ **vật thể** (máy bay, tàu, bể chứa...) và 10 lớp nhờ **bố cục rộng** (sân bay,
   khu dân cư, bến cảng...). Hai nhóm này do người làm tự xếp, danh sách ở `configs/config.yaml`.
+
+- Food-101 tải bản parquet rồi lọc 20 lớp, không qua tfds (tfds phải chuẩn bị cả 101.000 ảnh, chạy rất lâu trên
+  Kaggle). Val là 10% của từng lớp nên không trùng ảnh val của tuần 01; tập test cùng ảnh.
 
 ## 4. Thí nghiệm
 
