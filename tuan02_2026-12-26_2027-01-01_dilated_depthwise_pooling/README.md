@@ -177,8 +177,12 @@ trong chính lớp depthwise. Chỗ ghép được là **Conv 1x1 đi sau**, nơ
 | `separable` | thường | không | mốc |
 | `dw_group` | `groups=4` | không | xem mất bao nhiêu khi các nhóm bị cô lập |
 | `dw_group_shuffle` | `groups=4` | có | xem xáo kênh có bù lại được không |
-| `dw_dilated_group` | `groups=4` | có | ghép cả ba: depthwise dilated + 1x1 chia nhóm |
-| `grouped`, `depthwise` | — | — | đối chứng: từng layer đứng riêng |
+| `dw_dilated_group_shuffle` | `groups=4` | có | ghép cả ba: depthwise dilated + 1x1 chia nhóm |
+| `separable_small` | thường, ít kênh hơn (19-37-37-74-74) | không | mốc cùng cỡ tham số với bản chia nhóm |
+| `conv2d` | — | — | mốc Conv thường |
+| `grouped`, `depthwise` | — | — | tham khảo: từng layer đứng riêng |
+
+Mục B chạy **1 seed** (seed 42), nên chênh lệch nhỏ chỉ ghi là tín hiệu.
 
 **Hình demo B:**
 1. *Sơ đồ tô màu:* 4 nhóm kênh là 4 màu. Không xáo kênh thì màu nào ở yên màu đó; có xáo kênh thì mỗi nhóm
@@ -192,7 +196,7 @@ trong chính lớp depthwise. Chỗ ghép được là **Conv 1x1 đi sau**, nơ
 
 **Code và cách chạy:** `src/models/grouped.py`, `src/evaluate_b.py` (đánh giá và vẽ `figures/b*.png`,
 `results/b_summary.md`), `src/smoke_b.py`. Trên Kaggle dùng `kaggle/notebooks/foodai-02b.ipynb` (mặc định ảnh vệ tinh,
-seed 42). Gắn file zip 3 seed của mục A vào Input thì `separable` không phải train lại.
+seed 42). Gắn file zip 3 seed của mục A vào Input thì `separable` và `conv2d` không phải train lại.
 
 ### C. MaxPooling: giảm bao nhiêu là đủ
 - Ảnh vào cố định 128x128. Giữ nguyên số lớp conv và số kênh, chỉ đổi số lần pooling để feature map cuối còn 32, 16, 8 hoặc 4.

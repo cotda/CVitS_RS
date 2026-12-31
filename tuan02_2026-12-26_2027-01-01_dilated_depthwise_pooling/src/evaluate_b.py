@@ -27,11 +27,11 @@ from .evaluate import load_float32, predict
 from .train import set_policy
 
 plt = plot.plt
-LABELS = {"separable": "Depthwise + 1x1", "dw_group": "1x1 chia 4 nhóm\nkhông xáo",
-          "dw_group_shuffle": "1x1 chia 4 nhóm\ncó xáo", "dw_dilated_group": "Giãn + chia nhóm\n+ xáo",
+LABELS = {"conv2d": "Conv2D thường", "separable": "Depthwise + 1x1", "separable_small": "Depthwise + 1x1\nthu nhỏ", "dw_group": "1x1 chia 4 nhóm\nkhông xáo",
+          "dw_group_shuffle": "1x1 chia 4 nhóm\ncó xáo", "dw_dilated_group_shuffle": "Giãn + chia nhóm\n+ xáo",
           "grouped": "Chỉ Grouped", "depthwise": "Chỉ Depthwise"}
-COLORS = {"separable": "#8a8a8a", "dw_group": "#d62728", "dw_group_shuffle": "#2ca02c",
-          "dw_dilated_group": "#1f77b4", "grouped": "#9467bd", "depthwise": "#ff7f0e"}
+COLORS = {"conv2d": "#000000", "separable": "#8a8a8a", "separable_small": "#8c564b", "dw_group": "#d62728", "dw_group_shuffle": "#2ca02c",
+          "dw_dilated_group_shuffle": "#1f77b4", "grouped": "#9467bd", "depthwise": "#ff7f0e"}
 plot.LABELS.update(LABELS)  # để plot_history dùng được tên model mục B
 
 
@@ -57,7 +57,10 @@ def influence(model: tf.keras.Model, x: np.ndarray) -> np.ndarray:
 def latency_ms(model: tf.keras.Model, device: str, size: int, runs: int = 100) -> float:
     """Thời gian suy luận 1 ảnh (trung vị, ms)."""
     with tf.device(device):
-        infer = tf.function(lambda t: model(t, training=False))
+        # Trọng số của model đang nằm trên GPU, CPU không đọc được -> dựng bản sao trên đúng thiết bị cần đo
+        copy = tf.keras.models.clone_model(model)
+        copy.set_weights(model.get_weights())
+        infer = tf.function(lambda t: copy(t, training=False))
         x = tf.zeros((1, size, size, 3))
         for _ in range(10):  # làm nóng
             infer(x).numpy()

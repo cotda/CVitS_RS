@@ -19,13 +19,14 @@ BLOCKS = {"depthwise": depthwise_block, "standard": conv_block, "depthwise_group
 def _build(name: str, cfg: dict) -> tf.keras.Model:
     m = cfg["model"]
     variant = m["variants"][name]
-    if len(variant["dilations"]) != len(m["blocks"]):
-        raise ValueError(f"{name}: cần {len(m['blocks'])} giá trị dilation, nhận {variant['dilations']}")
+    blocks = variant.get("blocks", m["blocks"])
+    if len(variant["dilations"]) != len(blocks):
+        raise ValueError(f"{name}: cần {len(blocks)} giá trị dilation, nhận {variant['dilations']}")
     block = BLOCKS[variant["conv"]]
     extra = {k: variant[k] for k in ("groups", "shuffle") if k in variant}
 
     def core(x: tf.Tensor, _: dict) -> tf.Tensor:
-        for i, ((filters, stride), d) in enumerate(zip(m["blocks"], variant["dilations"]), start=1):
+        for i, ((filters, stride), d) in enumerate(zip(blocks, variant["dilations"]), start=1):
             if stride > 1 and d > 1:
                 raise ValueError(f"{name}, khối {i}: không dùng được stride {stride} cùng dilation {d}")
             x = block(x, filters, stride, d, m["kernel_size"], name=f"block{i}", **extra)
@@ -36,7 +37,8 @@ def _build(name: str, cfg: dict) -> tf.keras.Model:
 
 MODEL_REGISTRY: dict[str, Callable[[dict], tf.keras.Model]] = {
     name: partial(_build, name) for name in ("separable", "dw_dilated2", "dw_dilated_mix", "conv2d", "dilated",
-                                         "dw_group", "dw_group_shuffle", "dw_dilated_group", "grouped", "depthwise")
+                                         "dw_group", "dw_group_shuffle", "dw_dilated_group_shuffle", "grouped", "depthwise",
+                                         "separable_small")
 }
 
 
