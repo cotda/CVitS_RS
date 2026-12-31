@@ -1,9 +1,9 @@
 # Tuần 02 (2026-12-26 → 2027-01-01): Dilated + Depthwise, Grouped, MaxPooling
 
-> Trạng thái: mục A **đã có kết quả** (128x128); mục B đã có code, chờ chạy; mục C, D mới là kế hoạch. Nối tiếp
+> Trạng thái: mục A **đã có kết quả** (128x128); mục B **đã có kết quả sơ bộ** (1 seed); mục C, D mới là kế hoạch. Nối tiếp
 > [tuần 01](../tuan01_2026-11-29_2026-12-26_layers_tensorflow/README.md).
 
-## 0. Đang làm tới đâu (cập nhật 2026-12-31)
+## 0. Đang làm tới đâu (cập nhật 2027-01-01)
 
 **Đọc phần này trước khi làm tiếp ở máy khác hoặc phiên chat mới.**
 
@@ -13,10 +13,11 @@
 | Mục A, ảnh món ăn 128x128 | Xong, **1 seed** (quyết định không chạy thêm) |
 | Mục A, 256x256 | Chưa chạy |
 | Kết quả và nhận xét mục A | `results/`, `figures/`, mục "Kết quả mục A" bên dưới |
-| Mục B | Có code và notebook `foodai-02b.ipynb`, mới thử bằng ảnh ngẫu nhiên |
+| Mục B, ảnh vệ tinh 128x128 | Xong, **1 seed**; nhận xét ở mục "Kết quả mục B" bên dưới |
+| Mục B, ảnh món ăn | Chưa chạy |
 | Mục C, D | Mới có kế hoạch, chưa có code |
 
-**Việc tiếp theo:** chạy notebook mục B trên Kaggle, rồi viết code mục C, D.
+**Việc tiếp theo:** viết code mục C, D.
 
 **Những điều đã chốt**
 - "32/64" trong đề bài là **cỡ ảnh vào**, không phải số kênh.
@@ -198,6 +199,42 @@ Mục B chạy **1 seed** (seed 42), nên chênh lệch nhỏ chỉ ghi là tín
 `results/b_summary.md`), `src/smoke_b.py`. Trên Kaggle dùng `kaggle/notebooks/foodai-02b.ipynb` (mặc định ảnh vệ tinh,
 seed 42). Gắn file zip 3 seed của mục A vào Input thì `separable` và `conv2d` không phải train lại.
 
+#### Kết quả mục B (ảnh vệ tinh, 128x128, 60 epoch, 1 seed)
+
+Bảng đầy đủ (MAC, thời gian GPU/CPU) ở [`results/b_summary.md`](results/b_summary.md). Notebook đã chạy, còn nguyên
+log từng epoch và hình: [`kaggle/notebooks/ket_qua_muc_B_resisc45_1seed.ipynb`](kaggle/notebooks/ket_qua_muc_B_resisc45_1seed.ipynb)
+(chạy ở commit `5a8c14e`). Model đã train và file số liệu chi tiết không giữ được, muốn đánh giá lại thì phải train lại.
+
+| Model | Top-1 test (%) | Tham số lõi | Cặp kênh có liên hệ (%) | CPU (ms/ảnh) |
+|---|---|---|---|---|
+| `conv2d` | 81,0 | 287.360 | 100 | 4,3 |
+| `grouped` | 73,7 | 73.088 | 25 | 6,2 |
+| `separable` | 73,4 | 37.568 | 100 | 4,3 |
+| `separable_small` | 68,4 | 14.445 | 100 | 3,6 |
+| `dw_dilated_group_shuffle` | 67,1 | 13.760 | 100 | 6,7 |
+| `dw_group_shuffle` | 66,8 | 13.760 | 100 | 6,5 |
+| `dw_group` | 65,1 | 13.760 | 25 | 5,4 |
+| `depthwise` | 57,3 | 5.408 | 3 | 2,8 |
+
+**Mức dao động:** `separable` seed 42 được 76,5% ở mục A nhưng 73,4% ở lần này, cùng code train và cùng config
+(`deterministic: false`). Vì vậy chênh lệch khoảng 3 điểm trở xuống trong bảng trên **chưa kết luận được**.
+
+**Kết luận**
+
+> Ghép grouped với depthwise được, ở Conv 1x1. Tham số lõi giảm từ 37.568 còn 13.760 nhưng Top-1 cũng giảm. Chưa thấy
+> nó tốt hơn cách đơn giản là bớt số kênh của `separable`.
+
+- **So cùng cỡ tham số:** `dw_group_shuffle` thấp hơn `separable_small` 1,6 điểm, `dw_group` thấp hơn 3,3 điểm. Cả hai
+  nằm trong hoặc sát mức dao động.
+- **Xáo kênh:** đo trên model thật, cặp kênh có liên hệ tăng từ 25% lên 100% (`b2`). Top-1 tăng 1,7 điểm, chưa đủ để
+  kết luận.
+- **Thêm dilation:** +0,3 điểm, không đáng kể, cùng hướng với mục A.
+- **Tốc độ:** bản chia nhóm chỉ có khoảng 1/3 MAC của `separable` nhưng chạy chậm hơn trên cả GPU và CPU.
+- **Đủ rõ dù 1 seed:** `conv2d` hơn `separable` 7,6 điểm với tham số lõi gấp 7,7 lần; bỏ Conv 1x1 (`depthwise`) thì
+  thấp hơn `separable` 16 điểm.
+
+**Hình nên dùng khi trình bày:** `b1` (sơ đồ xáo kênh), `b2` (bảng kênh vào → kênh ra) và `b3` (đánh đổi).
+
 ### C. MaxPooling: giảm bao nhiêu là đủ
 - Ảnh vào cố định 128x128. Giữ nguyên số lớp conv và số kênh, chỉ đổi số lần pooling để feature map cuối còn 32, 16, 8 hoặc 4.
 - Ở mức tốt nhất, so ba cách thu nhỏ: MaxPooling, AveragePooling, Conv stride 2.
@@ -220,5 +257,6 @@ seed 42). Gắn file zip 3 seed của mục A vào Input thì `separable` và `c
 - [x] Khung code, bộ đọc dữ liệu vệ tinh, code mục A
 - [x] Chạy mục A trên Kaggle (128x128) và viết nhận xét
 - [ ] Mục A ở 256x256
-- [ ] Thí nghiệm B, C, D
+- [x] Thí nghiệm B trên ảnh vệ tinh (1 seed) và nhận xét
+- [ ] Thí nghiệm C, D
 - [ ] Hình demo, bảng kết luận, slide
