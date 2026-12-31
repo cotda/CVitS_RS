@@ -10,6 +10,11 @@ experiment:
   baseline: separable         # mốc để tính chênh lệch
 deterministic: false
 
+# ---------------- Thí nghiệm B (grouped + depthwise) ----------------
+# Train bằng src.train với --models liệt kê dưới đây; đánh giá bằng src.evaluate_b.
+experiment_b:
+  models: [separable, dw_group, dw_group_shuffle, dw_dilated_group, grouped, depthwise]
+
 # ---------------- Dữ liệu ----------------
 data:
   img_size: 128
@@ -48,6 +53,12 @@ model:
     dw_dilated_mix: {conv: depthwise, dilations: [1, 1, 2, 1, 3]}
     conv2d:         {conv: standard, dilations: [1, 1, 1, 1, 1]}
     dilated:        {conv: standard, dilations: [2, 1, 2, 1, 2]}
+    # mục B (`groups`: số nhóm của Conv 1x1, hoặc của Conv2D với `grouped`)
+    dw_group:         {conv: depthwise_group, groups: 4, shuffle: false, dilations: [1, 1, 1, 1, 1]}
+    dw_group_shuffle: {conv: depthwise_group, groups: 4, shuffle: true,  dilations: [1, 1, 1, 1, 1]}
+    dw_dilated_group: {conv: depthwise_group, groups: 4, shuffle: true,  dilations: [2, 1, 2, 1, 2]}
+    grouped:          {conv: grouped, groups: 4, dilations: [1, 1, 1, 1, 1]}
+    depthwise:        {conv: depthwise_only, dilations: [1, 1, 1, 1, 1]}
 
 # ---------------- Huấn luyện ----------------
 # Khác tuần 01 (20 epoch, learning rate cố định): lượt chạy thử với cấu hình đó có val dao động quá mạnh.

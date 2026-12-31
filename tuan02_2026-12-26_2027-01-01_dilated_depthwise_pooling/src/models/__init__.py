@@ -10,8 +10,10 @@ import tensorflow as tf
 from .common import assemble_model
 from .conv_dilated import conv_block
 from .depthwise_dilated import depthwise_block
+from .grouped import depthwise_group_block, depthwise_only_block, grouped_block
 
-BLOCKS = {"depthwise": depthwise_block, "standard": conv_block}
+BLOCKS = {"depthwise": depthwise_block, "standard": conv_block, "depthwise_group": depthwise_group_block,
+          "grouped": grouped_block, "depthwise_only": depthwise_only_block}
 
 
 def _build(name: str, cfg: dict) -> tf.keras.Model:
@@ -20,19 +22,21 @@ def _build(name: str, cfg: dict) -> tf.keras.Model:
     if len(variant["dilations"]) != len(m["blocks"]):
         raise ValueError(f"{name}: cần {len(m['blocks'])} giá trị dilation, nhận {variant['dilations']}")
     block = BLOCKS[variant["conv"]]
+    extra = {k: variant[k] for k in ("groups", "shuffle") if k in variant}
 
     def core(x: tf.Tensor, _: dict) -> tf.Tensor:
         for i, ((filters, stride), d) in enumerate(zip(m["blocks"], variant["dilations"]), start=1):
             if stride > 1 and d > 1:
                 raise ValueError(f"{name}, khối {i}: không dùng được stride {stride} cùng dilation {d}")
-            x = block(x, filters, stride, d, m["kernel_size"], name=f"block{i}")
+            x = block(x, filters, stride, d, m["kernel_size"], name=f"block{i}", **extra)
         return x
 
     return assemble_model(core, cfg, name=name)
 
 
 MODEL_REGISTRY: dict[str, Callable[[dict], tf.keras.Model]] = {
-    name: partial(_build, name) for name in ("separable", "dw_dilated2", "dw_dilated_mix", "conv2d", "dilated")
+    name: partial(_build, name) for name in ("separable", "dw_dilated2", "dw_dilated_mix", "conv2d", "dilated",
+                                         "dw_group", "dw_group_shuffle", "dw_dilated_group", "grouped", "depthwise")
 }
 
 

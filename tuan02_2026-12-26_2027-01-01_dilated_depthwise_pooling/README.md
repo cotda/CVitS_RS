@@ -1,31 +1,29 @@
 # Tuần 02 (2026-12-26 → 2027-01-01): Dilated + Depthwise, Grouped, MaxPooling
 
-> Trạng thái: mục A đã có code, **chưa có kết quả**; mục B, C, D mới là kế hoạch. Nối tiếp
+> Trạng thái: mục A **đã có kết quả** (128x128); mục B đã có code, chờ chạy; mục C, D mới là kế hoạch. Nối tiếp
 > [tuần 01](../tuan01_2026-11-29_2026-12-26_layers_tensorflow/README.md).
 
-## 0. Đang làm tới đâu (cập nhật 2026-12-26)
+## 0. Đang làm tới đâu (cập nhật 2026-12-31)
 
 **Đọc phần này trước khi làm tiếp ở máy khác hoặc phiên chat mới.**
 
 | Việc | Trạng thái |
 |---|---|
-| Code mục A | Xong. Mới chạy thử bằng ảnh ngẫu nhiên, **chưa chạy với dữ liệu thật và GPU** |
-| Notebook `kaggle/notebooks/foodai-02a.ipynb` | Xong, chờ chạy tay trên Kaggle |
-| Kết quả mục A | Mới có lượt thử 20 epoch (không dùng để kết luận, xem mục 4) |
-| Mục B, C, D | Mới có kế hoạch, chưa có code |
+| Mục A, ảnh vệ tinh 128x128 | Xong, 3 seed |
+| Mục A, ảnh món ăn 128x128 | Xong, **1 seed** (quyết định không chạy thêm) |
+| Mục A, 256x256 | Chưa chạy |
+| Kết quả và nhận xét mục A | `results/`, `figures/`, mục "Kết quả mục A" bên dưới |
+| Mục B | Có code và notebook `foodai-02b.ipynb`, mới thử bằng ảnh ngẫu nhiên |
+| Mục C, D | Mới có kế hoạch, chưa có code |
 
-**Việc tiếp theo**
-1. Chạy lại notebook lượt 1 (ảnh vệ tinh, 1 seed, 60 epoch), xem hình `a6` xem val đã ổn định chưa.
-2. Ổn thì chạy đủ 30 lần train, mỗi bộ dữ liệu một lượt.
-3. Giải nén `foodai-02a_outputs.zip`, chép `results/` và `figures/` vào folder này, rồi viết nhận xét cho mục A.
-4. Viết code mục B, C, D.
+**Việc tiếp theo:** chạy notebook mục B trên Kaggle, rồi viết code mục C, D.
 
 **Những điều đã chốt**
 - "32/64" trong đề bài là **cỡ ảnh vào**, không phải số kênh.
 - Mục A và B hỏi dilated và grouped có **ghép được với depthwise** không, không phải so hơn kém từng layer.
 - Người làm tự chạy notebook trên Kaggle, không đẩy qua API nữa.
 - Ưu tiên hình nhìn vào là hiểu. Hình chính dự kiến: A1 (vùng nhìn trên ảnh thật) và B2 (bảng kênh vào → kênh ra).
-- 1 seed chỉ để kiểm tra code; kết luận cần đủ 3 seed.
+- Kết luận chắc chắn cần đủ 3 seed; kết quả 1 seed chỉ ghi là tín hiệu.
 
 **Không có trên GitHub:** `kaggle_api.json` (chỉ cần khi đẩy qua API), dữ liệu và checkpoint.
 
@@ -125,7 +123,49 @@ Tự chạy tay: import `kaggle/notebooks/foodai-02a.ipynb` vào Kaggle, bật G
 Bị ngắt giữa chừng: chạy lại cùng lệnh, lần đang dở train tiếp từ epoch đã xong gần nhất (`checkpoints/resume/`).
 Trên Kaggle chỉ được khi file còn: bật Persistence, hoặc gắn output phiên trước vào Input.
 
-Kết quả: `results/a_summary.md` (bảng) và `figures/a1_*.png` … `a5_*.png`.
+Kết quả: `results/a_summary.md` (bảng) và `figures/a1_*.png` … `a6_*.png`.
+
+#### Kết quả mục A (128x128, 60 epoch)
+
+Bảng đầy đủ ở [`results/a_summary.md`](results/a_summary.md). Ảnh vệ tinh: 3 seed. Ảnh món ăn: 1 seed (seed 42).
+
+| Model | Top-1 vệ tinh (%) | Top-1 món ăn (%) | Vùng nhìn đo được, vệ tinh (% ảnh) | Tham số lõi |
+|---|---|---|---|---|
+| `separable` | 75,9 ± 0,9 | 61,0 | 7,3 | 37.568 |
+| `dw_dilated2` | 75,7 ± 1,1 | 58,9 | 21,1 | 37.568 |
+| `dw_dilated_mix` | 76,4 ± 1,8 | 60,9 | 31,3 | 37.568 |
+| `conv2d` | 81,6 ± 0,8 | 67,3 | 7,4 | 287.360 |
+| `dilated` | 82,1 ± 1,0 | 64,6 | 21,5 | 287.360 |
+
+Chênh lệch Top-1 của bản giãn so với bản không giãn (điểm):
+
+| So sánh | Ảnh vệ tinh | Ảnh món ăn |
+|---|---|---|
+| `dw_dilated2` − `separable` | −0,2 ± 0,3 | −2,1 |
+| `dw_dilated_mix` − `separable` | +0,4 ± 1,1 | −0,2 |
+| `dilated` − `conv2d` | +0,5 ± 1,1 | −2,7 |
+
+**Kết luận**
+
+> Ghép dilated với depthwise được, vùng nhìn rộng gấp khoảng 3–4 lần mà không thêm tham số. Ở ảnh 128x128, việc này
+> không làm tăng độ chính xác trên ảnh vệ tinh, và có dấu hiệu làm giảm trên ảnh món ăn.
+
+- **Vệ tinh so với món ăn:** dilation hợp với ảnh vệ tinh hơn theo nghĩa ít hại hơn, không phải tăng rõ. Phía ảnh món ăn
+  mới 1 seed nên đây là tín hiệu.
+- **Nhóm lớp (vệ tinh):** không nhóm nào được lợi ổn định. `dilated` − `conv2d` ở nhóm vật thể qua 3 seed:
+  +2,2, +0,6, −1,6.
+- **Vật thể nhỏ đi (`a3`):** bản giãn không trụ tốt hơn. Ở mức 50% trên ảnh vệ tinh: `separable` 60,3%,
+  `dw_dilated2` 56,1%, `dw_dilated_mix` 56,9%; `conv2d` 64,4%, `dilated` 61,0%. Đây là mô phỏng bằng cách thu nhỏ rồi
+  lấp ảnh soi gương, vật thể bị lặp lại, không giống hẳn ảnh chụp từ xa.
+- **Vân lưới (`a2`):** nhìn bằng mắt, bản 1-2-3 đều màu hơn bản dilation 2 một chút; không đo bằng số. Top-1 của hai
+  bản trên ảnh vệ tinh chênh không đáng kể (+0,7 ± 1,2).
+- **Depthwise so với Conv2D:** chênh lệch rõ nhất. Conv2D hơn khoảng 6 điểm trên cả hai bộ, tham số lõi nhiều gấp
+  khoảng 7,7 lần.
+
+**Giả thuyết cho việc dilation ít tác dụng (chưa kiểm chứng):** GlobalAveragePooling đã gom thông tin toàn ảnh; nhiều lớp
+nhận ra được từ chi tiết cục bộ; dilation bỏ cách pixel. Chạy 256x256 là cách kiểm tra tiếp.
+
+**Hình nên dùng khi trình bày:** `a1` (vùng nhìn rộng ra, tham số không đổi) và `a5` (Top-1 hai loại ảnh).
 
 ### B. Grouped + depthwise
 Depthwise đã là grouped conv ở mức tối đa (số nhóm = số kênh vào), nên không chia nhóm thêm được
@@ -150,6 +190,10 @@ trong chính lớp depthwise. Chỗ ghép được là **Conv 1x1 đi sau**, nơ
 - Bản tốt hơn thì thử thêm `groups` = 2 và 8.
 - Đo Top-1, tham số, MAC, thời gian trên GPU và CPU (tuần 01: grouped ít phép tính hơn nhưng không nhanh hơn).
 
+**Code và cách chạy:** `src/models/grouped.py`, `src/evaluate_b.py` (đánh giá và vẽ `figures/b*.png`,
+`results/b_summary.md`), `src/smoke_b.py`. Trên Kaggle dùng `kaggle/notebooks/foodai-02b.ipynb` (mặc định ảnh vệ tinh,
+seed 42). Gắn file zip 3 seed của mục A vào Input thì `separable` không phải train lại.
+
 ### C. MaxPooling: giảm bao nhiêu là đủ
 - Ảnh vào cố định 128x128. Giữ nguyên số lớp conv và số kênh, chỉ đổi số lần pooling để feature map cuối còn 32, 16, 8 hoặc 4.
 - Ở mức tốt nhất, so ba cách thu nhỏ: MaxPooling, AveragePooling, Conv stride 2.
@@ -170,6 +214,7 @@ trong chính lớp depthwise. Chỗ ghép được là **Conv 1x1 đi sau**, nơ
 ## 6. Các bước
 - [x] Chốt ý nghĩa 32/64 (cỡ ảnh vào) và bộ dữ liệu (RESISC45)
 - [x] Khung code, bộ đọc dữ liệu vệ tinh, code mục A
-- [ ] Chạy mục A trên Kaggle
+- [x] Chạy mục A trên Kaggle (128x128) và viết nhận xét
+- [ ] Mục A ở 256x256
 - [ ] Thí nghiệm B, C, D
 - [ ] Hình demo, bảng kết luận, slide
