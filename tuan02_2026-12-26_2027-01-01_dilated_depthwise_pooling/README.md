@@ -1,6 +1,6 @@
 # Tuần 02 (2026-12-26 → 2027-01-01): Dilated + Depthwise, Grouped, MaxPooling
 
-> Trạng thái: mục A **đã có kết quả** (128x128); mục B **đã có kết quả sơ bộ** (1 seed); mục C, D mới là kế hoạch. Nối tiếp
+> Trạng thái: mục A **đã có kết quả** (128x128); mục B **đã có kết quả sơ bộ** (1 seed); mục C, D đã có code, chờ chạy. Nối tiếp
 > [tuần 01](../tuan01_2026-11-29_2026-12-26_layers_tensorflow/README.md).
 
 ## 0. Đang làm tới đâu (cập nhật 2027-01-01)
@@ -15,9 +15,10 @@
 | Kết quả và nhận xét mục A | `results/`, `figures/`, mục "Kết quả mục A" bên dưới |
 | Mục B, ảnh vệ tinh 128x128 | Xong, **1 seed**; nhận xét ở mục "Kết quả mục B" bên dưới |
 | Mục B, ảnh món ăn | Chưa chạy |
-| Mục C, D | Mới có kế hoạch, chưa có code |
+| Mục C, D | Có code và notebook `foodai-02cd.ipynb`, mới thử bằng ảnh ngẫu nhiên |
 
-**Việc tiếp theo:** viết code mục C, D.
+**Việc tiếp theo:** chạy notebook mục C, D trên Kaggle. Sau đó thử model đã train trên ảnh mờ, nhiễu, thiếu sáng để
+lập bảng "gặp loại ảnh nào thì chọn gì".
 
 **Những điều đã chốt**
 - "32/64" trong đề bài là **cỡ ảnh vào**, không phải số kênh.
@@ -246,6 +247,14 @@ log từng epoch và hình: [`kaggle/notebooks/ket_qua_muc_B_resisc45_1seed.ipyn
 - Báo Top-1, thời gian/epoch và Top-1 từng lớp, để biết lớp nào chịu được 32 và lớp nào cần 64.
 - Khác với C: ở D ảnh mất chi tiết **trước khi** vào model, ở C mất chi tiết **bên trong** model.
 - Hình demo: cùng một ảnh ở 32, 64, 128 kèm dự đoán của model, cho lớp vật thể nhỏ và lớp bố cục rộng.
+
+**Code và cách chạy C, D:** `src/run_cd.py` (train), `src/evaluate_cd.py` (bảng `results/c_summary.md`,
+`d_summary.md`, hình `figures/c*.png`, `d*.png`), `src/smoke_cd.py`. Trên Kaggle dùng `kaggle/notebooks/foodai-02cd.ipynb`.
+
+- Cả C và D dùng khối của `separable`, 1 seed.
+- Mục C thu nhỏ trước khối 2 (feature map cuối 32), trước khối 2, 4 (16), 2, 3, 4 (8), hoặc 2, 3, 4, 5 (4). Số tham số
+  giống nhau ở mọi mức, chỉ khác số phép tính. Conv stride 2 ở mức 16 chính là `separable`.
+- Mức để so ba cách thu nhỏ được chọn theo **val** của MaxPooling, riêng cho từng bộ dữ liệu.
 
 ## 5. Kết quả bàn giao
 - [ ] Mỗi câu hỏi A–D: một bảng số liệu, một hình demo nhìn vào là hiểu

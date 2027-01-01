@@ -17,6 +17,21 @@ experiment_b:
   # việc đơn giản là thu nhỏ model hay không. grouped, depthwise: hàng tham khảo.
   models: [conv2d, separable, separable_small, dw_group, dw_group_shuffle, dw_dilated_group_shuffle, grouped, depthwise]
 
+# ---------------- Thí nghiệm C (mức pooling) và D (cỡ ảnh vào) ----------------
+# Chạy bằng src.run_cd, đánh giá bằng src.evaluate_cd. Cả hai dùng khối depthwise + 1x1 của `separable`.
+experiment_cd:
+  seeds: [42]
+  # C: {cỡ feature map cuối: thu nhỏ trước những khối nào}. Ảnh 128 qua Stem còn 64; mỗi lần thu nhỏ giảm một nửa.
+  levels: {32: [2], 16: [2, 4], 8: [2, 3, 4], 4: [2, 3, 4, 5]}
+  # Ba cách thu nhỏ. Mọi mức chạy `max`; avg và stride chỉ chạy ở mức `max` có val cao nhất.
+  methods: [max, avg, stride]
+  # D: cỡ ảnh vào (128 là mốc, trùng model `separable` của mục A)
+  sizes: [32, 64, 128]
+  # Lớp dùng làm hình minh hoạ D: lấy ảnh test đầu tiên của lớp, không lựa ảnh đẹp
+  examples:
+    resisc45: [airplane, storage_tank, harbor, dense_residential]
+    food101: [apple_pie, baklava, beef_tartare, bibimbap]
+
 # ---------------- Dữ liệu ----------------
 data:
   img_size: 128
