@@ -1,6 +1,6 @@
 # Tuần 02 (2026-12-26 → 2027-01-01): Dilated + Depthwise, Grouped, MaxPooling
 
-> Trạng thái: mục A **đã có kết quả** (128x128); mục B **đã có kết quả sơ bộ** (1 seed); mục C, D đã có code, chờ chạy. Nối tiếp
+> Trạng thái: mục A **đã có kết quả** (128x128); mục B **đã có kết quả sơ bộ** (1 seed); mục C, D **đã có kết quả sơ bộ** (1 seed). Nối tiếp
 > [tuần 01](../tuan01_2026-11-29_2026-12-26_layers_tensorflow/README.md).
 
 ## 0. Đang làm tới đâu (cập nhật 2027-01-01)
@@ -15,10 +15,11 @@
 | Kết quả và nhận xét mục A | `results/`, `figures/`, mục "Kết quả mục A" bên dưới |
 | Mục B, ảnh vệ tinh 128x128 | Xong, **1 seed**; nhận xét ở mục "Kết quả mục B" bên dưới |
 | Mục B, ảnh món ăn | Chưa chạy |
-| Mục C, D | Có code và notebook `foodai-02cd.ipynb`, mới thử bằng ảnh ngẫu nhiên |
+| Mục C, D, cả hai bộ ảnh | Xong, **1 seed**; nhận xét ở mục "Kết quả mục C, D" |
+| Thử ảnh mờ, nhiễu, thiếu sáng | Chưa làm |
 
-**Việc tiếp theo:** chạy notebook mục C, D trên Kaggle. Sau đó thử model đã train trên ảnh mờ, nhiễu, thiếu sáng để
-lập bảng "gặp loại ảnh nào thì chọn gì".
+**Việc tiếp theo:** thử model đã train trên ảnh mờ, nhiễu, thiếu sáng (chỉ đánh giá, không train), rồi làm slide. Model
+đã train nằm trong `foodai-02cd_outputs.zip` (gồm cả model mục A), không có trên GitHub.
 
 **Những điều đã chốt**
 - "32/64" trong đề bài là **cỡ ảnh vào**, không phải số kênh.
@@ -256,6 +257,62 @@ log từng epoch và hình: [`kaggle/notebooks/ket_qua_muc_B_resisc45_1seed.ipyn
   giống nhau ở mọi mức, chỉ khác số phép tính. Conv stride 2 ở mức 16 chính là `separable`.
 - Mức để so ba cách thu nhỏ được chọn theo **val** của MaxPooling, riêng cho từng bộ dữ liệu.
 
+#### Kết quả mục C, D (1 seed)
+
+Bảng đầy đủ: [`results/c_summary.md`](results/c_summary.md), [`results/d_summary.md`](results/d_summary.md) (có Top-1
+từng lớp). Chạy ở commit `e3332f6`. Cùng một cấu hình chạy hai lần có thể lệch khoảng 3 điểm (xem mục B), nên chênh
+nhỏ hơn thế chưa kết luận được.
+
+**C. Thu nhỏ tới đâu (MaxPooling, ảnh 128x128, `separable`)**
+
+| Top-1 test (%) | 32x32 | 16x16 | 8x8 | 4x4 |
+|---|---|---|---|---|
+| Ảnh vệ tinh | 72,3 | 74,0 | **75,9** | 74,9 |
+| Ảnh món ăn | **61,8** | 60,3 | 57,5 | 57,7 |
+| MAC lõi (triệu) | 39,5 | 19,3 | 10,6 | 9,8 |
+
+- **Ảnh vệ tinh:** dừng ở 8x8. Hơn 32x32 3,6 điểm, ít phép tính hơn gần 4 lần.
+- **Ảnh món ăn:** giữ 16x16 đến 32x32; xuống 8x8 mất 3–4 điểm. Mức 16 được chọn theo val (56,9% so với 56,6% của
+  mức 32, sát nút), còn trên test mức 32 cao hơn.
+- **Cách thu nhỏ:** MaxPooling, AveragePooling, Conv stride 2 chênh không quá 0,7 điểm.
+- **Ngược với dự đoán ở kế hoạch:** ảnh vệ tinh không cần feature map lớn hơn ảnh món ăn, kể cả nhóm "vật thể"
+  (69,2 / 71,0 / 74,3 / 72,1 từ 32x32 đến 4x4). Lý do chưa kiểm chứng; một khả năng là pooling sớm làm vùng nhìn
+  rộng ra (41, 61, 109, 157 px).
+
+**D. Cỡ ảnh vào (`separable`)**
+
+| Top-1 test (%) | 32 | 64 | 128 |
+|---|---|---|---|
+| Ảnh vệ tinh | 63,7 | 72,6 | 76,5 |
+| Ảnh món ăn | 46,0 | 53,4 | 61,0 |
+| MAC lõi (triệu) | 1,2 | 4,8 | 19,3 |
+
+- 64 hơn 32 từ 7 đến 9 điểm trên cả hai bộ.
+- Ảnh vệ tinh: 64 mất khoảng 4 điểm so với 128, đổi lại ít phép tính hơn 4 lần. Ảnh món ăn mất gần 8 điểm.
+- Lớp chịu được ảnh 32: `dense_residential` (92 → 95 khi lên 128), `harbor` (88 → 88). Lớp cần ảnh lớn:
+  `railway_station` (37 → 72), `airport` (38 → 65), `beef_tartare` (43 → 73). Mỗi lớp chỉ vài trăm ảnh test nên số
+  từng lớp dao động mạnh hơn số chung.
+- `d3`: ở 32x32 gần như không thấy máy bay mà model vẫn đoán `airplane`, có thể nhờ bối cảnh (một ảnh, chưa phải
+  kết luận).
+
+**Hình nên dùng khi trình bày:** `c1` (mức và cách thu nhỏ), `d1` (cỡ ảnh), `d3` (cùng một ảnh ở ba cỡ).
+
+### Gặp loại ảnh nào thì chọn gì
+
+Áp dụng cho model nhỏ và dữ liệu đã thử (20 lớp, train 60 epoch).
+
+| Lựa chọn | Ảnh vệ tinh | Ảnh món ăn | Độ chắc |
+|---|---|---|---|
+| Khối lõi, ưu tiên độ chính xác | `conv2d` | `conv2d` | Khá chắc |
+| Khối lõi, cần nhẹ | `separable` | `separable` | Khá chắc |
+| Dilation | Không cần (không tăng) | Không nên (có dấu hiệu giảm) | Món ăn 1 seed |
+| Chia nhóm Conv 1x1 | Chỉ khi cần thật nhỏ | Chưa thử | 1 seed |
+| Feature map cuối | 8x8 | 16x16 đến 32x32 | 1 seed |
+| Cách thu nhỏ | Cách nào cũng được | Cách nào cũng được | 1 seed |
+| Cỡ ảnh | 128; 64 nếu cần nhẹ | 128 | 1 seed |
+
+Ảnh mờ, nhiễu, thiếu sáng: chưa thử.
+
 ## 5. Kết quả bàn giao
 - [ ] Mỗi câu hỏi A–D: một bảng số liệu, một hình demo nhìn vào là hiểu
 - [ ] Bảng "loại ảnh nào thì chọn gì" (dilation, số nhóm, mức pooling, 32/64)
@@ -267,5 +324,6 @@ log từng epoch và hình: [`kaggle/notebooks/ket_qua_muc_B_resisc45_1seed.ipyn
 - [x] Chạy mục A trên Kaggle (128x128) và viết nhận xét
 - [ ] Mục A ở 256x256
 - [x] Thí nghiệm B trên ảnh vệ tinh (1 seed) và nhận xét
-- [ ] Thí nghiệm C, D
+- [x] Thí nghiệm C, D (1 seed) và nhận xét
+- [ ] Thử ảnh mờ, nhiễu, thiếu sáng
 - [ ] Hình demo, bảng kết luận, slide
