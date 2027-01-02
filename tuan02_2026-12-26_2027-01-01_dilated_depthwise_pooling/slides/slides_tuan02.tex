@@ -1,0 +1,509 @@
+%=============================================================
+%  FoodAI -- Tuần 02: dilated, grouped, MaxPooling, cỡ ảnh vào. Cùng khuôn với slides_02.tex của tuần 01.
+%  Hình lấy từ ../figures/ (và hình "cách hoạt động" của tuần 01).
+%  Biên dịch (trong thư mục slides/): latexmk -pdf slides_tuan02.tex
+%=============================================================
+\documentclass[10pt,aspectratio=169]{beamer}
+\usepackage[utf8]{vietnam}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs,array,longtable}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows,arrows.meta,positioning,calc,
+                shapes.geometric,fit,decorations.pathreplacing,
+                decorations.markings,backgrounds,shadows}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[many]{tcolorbox}
+\usepackage{fontawesome5}
+\usepackage{hyperref}
+\usepackage{listings}
+\graphicspath{{../figures/}{../../tuan01_2026-11-29_2026-12-26_layers_tensorflow/figures/}}
+
+%=============================================================
+%  1. TEMPLATE CUSTOMIZATION (Màu sắc, Logo và Thông tin)
+%  Sinh viên thay đổi các thông số dưới đây để tùy biến slide
+%=============================================================
+\definecolor{uitblue}{RGB}{108,79,59}       % Màu chủ đạo (Nâu đậm của header/bìa)
+\definecolor{uitdark}{RGB}{74,53,37}        % Màu phụ (Nâu tối ở dải bìa/footer)
+\definecolor{accent}{RGB}{197,140,50}       % Màu nhấn mạnh (Vàng Gold)
+\definecolor{accentlt}{RGB}{222,178,110}    % Màu nhấn phụ (Vàng cát)
+\definecolor{greenteal}{RGB}{100,120,80}    % Màu ví dụ/thực hành (Sage Green)
+\definecolor{lightgray}{RGB}{248,245,240}   % Màu nền ấm của slide (Cream/Ivory)
+\definecolor{textgray}{RGB}{60,55,50}       % Màu chữ thân (Charcoal)
+
+\newcommand{\titlebgimage}{title_bg.png}
+\newcommand{\sectionbgimage}{section_bg.png} % Tên tệp ảnh nền trang ngăn cách section (nếu có)     % Tên tệp ảnh nền mờ trang bìa (nếu có)
+\newcommand{\logonhomNC}{logo_nhom_nc.png}   % Logo nhóm nghiên cứu/Lab (nếu có)
+\newcommand{\logonhomthuchien}{logo_nhom_thuchien.png} % Logo nhóm thực hiện/CLB (nếu có)
+\newcommand{\gvhd}{}       % Giáo viên hướng dẫn (nếu có)
+\newcommand{\slidewatermark}{logo_nhom_nc.png} % Tệp ảnh mờ làm hình nền từng slide (để trống nếu không dùng)
+\newcommand{\contactemail}{ftisu@uit.edu.vn} % Email liên hệ hiển thị ở trang bìa
+
+%=============================================================
+%  2. THÔNG TIN BÁO CÁO (Metadata)
+%=============================================================
+\title[FoodAI -- Tuần 02]{Dilated, Grouped, MaxPooling và cỡ ảnh: loại ảnh nào chọn gì}
+\subtitle{FoodAI -- Tuần 02}
+\author{Kết}
+\date{}
+
+%=============================================================
+%  3. BEAMER THEME OVERRIDE (Cấu hình hiển thị - KHÔNG NÊN SỬA)
+%=============================================================
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+% Thiết lập màu sắc các thành phần Beamer
+\setbeamercolor{palette primary}{bg=uitblue,fg=white}
+\setbeamercolor{frametitle}{bg=uitblue,fg=white}
+\setbeamercolor{title}{bg=uitblue,fg=white}
+\setbeamercolor{author in head/foot}{bg=uitdark,fg=white}
+\setbeamercolor{title in head/foot}{bg=uitblue,fg=white}
+\setbeamercolor{date in head/foot}{bg=uitdark!80,fg=white}
+\setbeamercolor{section in head/foot}{bg=uitblue!70,fg=white}
+
+\setbeamercolor{block title}{bg=uitblue!18,fg=uitdark}
+\setbeamercolor{block body}{bg=uitblue!5,fg=textgray}
+\setbeamercolor{alertblock title}{bg=accent!20,fg=accent!80!black}
+\setbeamercolor{alertblock body}{bg=accent!5,fg=textgray}
+\setbeamercolor{exampleblock title}{bg=greenteal!20,fg=greenteal!70!black}
+\setbeamercolor{exampleblock body}{bg=greenteal!5,fg=textgray}
+\setbeamercolor{item}{fg=uitblue}
+\setbeamercolor{subitem}{fg=accent}
+\setbeamercolor{enumerate item}{fg=uitblue}
+\setbeamercolor{normal text}{fg=textgray}
+\setbeamercolor{structure}{fg=uitblue}
+
+% Định dạng tiêu đề slide (Frametitle)
+% Thiết lập hình nền mờ dưới từng slide (Watermark)
+\usebackgroundtemplate{
+  \ifx\slidewatermark\empty\else
+    \expandafter\IfFileExists\expandafter{\slidewatermark}{
+      \begin{tikzpicture}[remember picture, overlay]
+        \node[opacity=0.03, anchor=center] at (current page.center) {
+          \includegraphics[width=0.3\paperwidth]{\slidewatermark}
+        };
+      \end{tikzpicture}
+    }{}
+  \fi
+}
+
+\setbeamertemplate{frametitle}{
+  \vskip2pt
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.56cm,dp=0.2cm,leftskip=0.4cm]{frametitle}
+    \usebeamerfont{frametitle}\insertframetitle
+    \ifx\insertframesubtitle\empty\else
+      \;{\small\textcolor{accentlt}{$\triangleright$}}\;\usebeamerfont{framesubtitle}\textcolor{accentlt}{\insertframesubtitle}
+    \fi
+  \end{beamercolorbox}
+  \vskip-2pt
+  \begin{beamercolorbox}[wd=\paperwidth,ht=1.2pt,dp=0pt]{palette primary}
+    \color{accent}\rule{\paperwidth}{1.2pt}
+  \end{beamercolorbox}
+}
+
+% Định dạng chân trang (Footline)
+\setbeamertemplate{footline}{
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.4cm,dp=0.12cm]{author in head/foot}
+    \hspace{0.3cm}{\scriptsize\faUniversity\; UIT -- Khoa Hệ thống Thông tin}
+    \hfill
+    {\scriptsize Báo cáo khoa học}
+    \hfill
+    {\scriptsize\insertframenumber/\inserttotalframenumber\hspace{0.3cm}}
+  \end{beamercolorbox}
+}
+
+% Định dạng đầu trang (Headline)
+\setbeamertemplate{headline}{
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.06cm]{section in head/foot}
+    \color{accent}\rule{\paperwidth}{0.06cm}
+  \end{beamercolorbox}
+}
+
+% Định dạng ký hiệu danh sách (Itemize bullets)
+\setbeamertemplate{itemize item}{\color{uitblue}\faCircle[regular]}
+\setbeamertemplate{itemize subitem}{\color{accent}$\triangleright$}
+\setbeamertemplate{enumerate item}{\color{uitblue}\insertenumlabel.}
+
+% Định dạng trang bìa (Title Page)
+\setbeamertemplate{title page}{
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[uitblue] (current page.north west) rectangle ([yshift=-0.58\paperheight]current page.north east);
+    \fill[uitdark] ([yshift=-0.58\paperheight]current page.north west)
+         rectangle ([yshift=-0.62\paperheight]current page.north east);
+    \fill[lightgray] ([yshift=-0.62\paperheight]current page.north west)
+         rectangle (current page.south east);
+         
+    \expandafter\IfFileExists\expandafter{\titlebgimage}{
+      \node[opacity=0.10, anchor=center] at (current page.center) {\includegraphics[width=\paperwidth,height=\paperheight]{\titlebgimage}};
+    }{}
+         
+    \node[white, anchor=north west, font=\large\bfseries, align=left, text width=0.9\paperwidth] (univ) at
+         ([xshift=0.5cm, yshift=-0.4cm]current page.north west)
+         {\faUniversity\quad TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN -- UIT \\
+          \small\normalfont Khoa Hệ thống Thông tin $|$ Nhóm nghiên cứu FTISU};
+          
+    \node[white, anchor=north west, font=\LARGE\bfseries, text width=0.88\paperwidth, align=left] (title) at
+         ([yshift=-0.25cm]univ.south west)
+         {\inserttitle};
+         
+    \node[accentlt, anchor=north west, font=\normalsize\itshape, text width=0.88\paperwidth, align=left] (subtitle) at
+         ([yshift=-0.15cm]title.south west)
+         {\insertsubtitle};
+         
+    \node[uitdark, anchor=north west, font=\small, align=left] at
+         ([xshift=0.8cm, yshift=-0.66\paperheight]current page.north west)
+         {\faUser\quad \insertauthor \\
+          \ifx\gvhd\empty\else
+            \faGraduationCap\quad GVHD: \gvhd \\
+          \fi
+          \faEnvelope\quad \contactemail \\
+          \faCalendar\quad \insertdate};
+         
+    % Trang trí dòng kẻ đứng
+    \draw[accent,line width=4pt]
+         ([xshift=0.5cm,yshift=-0.65\paperheight]current page.north west)
+      -- ([xshift=0.5cm,yshift=-0.85\paperheight]current page.north west);
+
+    % Hiển thị Logo nhóm nghiên cứu / câu lạc bộ / khoa ở góc dưới bên phải
+        % Hiển thị Logo: Nhóm NC nằm bên TRÁI nhóm thực hiện (Góc dưới bên phải)
+    \expandafter\IfFileExists\expandafter{\logonhomthuchien}{
+        % Vẽ Logo nhóm thực hiện trước, neo vào góc và đặt tên node là 'logo2'
+        \node[anchor=south east, inner sep=0pt] (logo2) at ([xshift=-0.5cm, yshift=0.4cm]current page.south east) {
+            \includegraphics[height=0.7cm]{\logonhomthuchien}
+        };
+        
+        \expandafter\IfFileExists\expandafter{\logonhomNC}{
+            % Logo nhóm NC sẽ bám vào phía bên TRÁI (west) của logo2
+            \node[anchor=east, inner sep=0pt] at ([xshift=-0.2cm]logo2.west) {
+                \includegraphics[height=0.7cm]{\logonhomNC}
+            };
+        }{}
+    }{
+        % Trường hợp KHÔNG có logo nhóm thực hiện, chỉ có logo nhóm NC
+        \expandafter\IfFileExists\expandafter{\logonhomNC}{
+            \node[anchor=south east, inner sep=0pt] at ([xshift=-0.5cm, yshift=0.4cm]current page.south east) {
+                \includegraphics[height=0.7cm]{\logonhomNC}
+            };
+        }{}
+    }
+    \end{tikzpicture}
+}
+
+\AtBeginSection[]{
+  {
+    \usebackgroundtemplate{
+      \begin{tikzpicture}[remember picture, overlay]
+        \expandafter\IfFileExists\expandafter{\sectionbgimage}{
+          \node[anchor=center, inner sep=0pt] at (current page.center) {
+            \includegraphics[width=\paperwidth,height=\paperheight]{\sectionbgimage}
+          };
+        }{}
+        \fill[uitblue, opacity=0.92] (current page.north west) rectangle (current page.south east);
+      \end{tikzpicture}
+    }
+    \begin{frame}[plain]
+      \centering
+      \vspace{1.8cm}
+      {\color{white}\Huge\bfseries\thesection}
+      \par\vskip 0.3cm
+      {\color{accent}\rule{0.5\paperwidth}{2pt}}
+      \par\vskip 0.4cm
+      {\color{accentlt}\Large\bfseries\insertsectionhead}
+    \end{frame}
+  }
+}
+
+%=============================================================
+%  4. CÁC HỘP THÔNG TIN TCOLORBOX
+%=============================================================
+\tcbuselibrary{skins,breakable}
+
+% Hộp UIT mặc định (Màu xanh chủ đạo/nâu đất)
+\newtcolorbox{uitbox}[2][]{
+  enhanced,
+  colback=uitblue!6, colframe=uitblue, coltitle=white,
+  fonttitle=\bfseries\small, title={#2},
+  boxrule=0.5pt, arc=4pt, left=4pt, right=4pt, top=3pt, bottom=3pt,
+  attach boxed title to top left={yshift=-2mm,xshift=4mm},
+  boxed title style={colback=uitblue, arc=3pt, boxrule=0pt},
+  #1
+}
+
+% Hộp Accent nhấn mạnh (Màu vàng nhấn)
+\newtcolorbox{accentbox}[2][]{
+  enhanced,
+  colback=accent!6, colframe=accent, coltitle=white,
+  fonttitle=\bfseries\small, title={#2},
+  boxrule=0.5pt, arc=4pt, left=4pt, right=4pt, top=3pt, bottom=3pt,
+  attach boxed title to top left={yshift=-2mm,xshift=4mm},
+  boxed title style={colback=accent, arc=3pt, boxrule=0pt},
+  #1
+}
+
+% Hộp ví dụ (Màu xanh lá)
+\newtcolorbox{greenbox}[2][]{
+  enhanced,
+  colback=greenteal!6, colframe=greenteal, coltitle=white,
+  fonttitle=\bfseries\small, title={#2},
+  boxrule=0.5pt, arc=4pt, left=4pt, right=4pt, top=3pt, bottom=3pt,
+  attach boxed title to top left={yshift=-2mm,xshift=4mm},
+  boxed title style={colback=greenteal, arc=3pt, boxrule=0pt},
+  #1
+}
+
+%=============================================================
+%  5. CÁC MACRO RÚT GỌN (Tô màu từ khóa)
+%=============================================================
+\newcommand{\highlight}[1]{\textcolor{accent}{\bfseries #1}}
+\newcommand{\kw}[1]{\textcolor{uitblue}{\bfseries #1}}
+
+%=============================================================
+%  PHẦN THÂN TÀI LIỆU
+%=============================================================
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\begin{document}
+% Nguồn số: results/a_summary.md, b_summary.md, c_summary.md, d_summary.md
+
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+\begin{frame}{Bốn câu hỏi của tuần 02}
+\begin{uitbox}{\faQuestionCircle\; Cần trả lời}
+\small \begin{itemize}
+\item[\kw{A}] Ảnh rộng (vệ tinh): ghép \highlight{dilated} với depthwise được không, có giúp không?
+\item[\kw{B}] Ghép \highlight{grouped} với depthwise được không, ghép ở đâu, được gì?
+\item[\kw{C}] \highlight{MaxPooling}: thu nhỏ tới đâu là đủ với từng loại ảnh?
+\item[\kw{D}] Khi nào đưa ảnh vào cỡ \highlight{32}, khi nào \highlight{64}?
+\end{itemize}
+\end{uitbox}
+\end{frame}
+
+\begin{frame}{Thiết lập thí nghiệm}
+\begin{uitbox}{\faLayerGroup\; Cùng một khung, chỉ thay khối lõi}
+\centering Ảnh $\to$ Stem $\to$ \highlight{Khối lõi (thứ cần thử)} $\to$ Global AvgPool $\to$ Dropout $\to$ Dense(20)
+\end{uitbox}
+\begin{greenbox}{\faFlask\; Điều kiện giống nhau}
+\small 2 bộ ảnh, mỗi bộ 20 lớp: \kw{vệ tinh} (RESISC45, 2.793 ảnh test) và \kw{món ăn} (Food-101, 5.000 ảnh test).\\
+AdamW, lr $10^{-3}$ giảm theo cosine; 60 epoch, batch 64; cùng augmentation; Kaggle GPU T4.
+\end{greenbox}
+\begin{accentbox}{\faExclamationTriangle\; Cách đọc số liệu}
+\small \begin{itemize}
+\item Chỉ mục A trên ảnh vệ tinh chạy \highlight{3 seed}; còn lại \highlight{1 seed}.
+\item Cùng một cấu hình chạy hai lần lệch tới khoảng 3 điểm: chênh nhỏ hơn thế \highlight{chưa kết luận} được.
+\end{itemize}
+\end{accentbox}
+\end{frame}
+
+\section{Dilated + Depthwise}
+
+\begin{frame}{Dilated convolution}{Cách hoạt động}
+\centering
+\includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{demo/dilated_explain.png}
+\end{frame}
+\begin{frame}{DepthwiseConv2D}{Cách hoạt động}
+\centering
+\includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{demo/depthwise_explain.png}
+\end{frame}
+\begin{frame}{Dilated + Depthwise}{Vùng nhìn trên ảnh vệ tinh thật}
+\centering
+\includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{a1_vung_nhin_resisc45_128.png}
+\end{frame}
+\begin{frame}{Dilated + Depthwise}{Độ chính xác}
+\centering
+\includegraphics[width=\linewidth,height=0.50\textheight,keepaspectratio]{a5_do_chinh_xac.png}
+\vskip2pt
+\begin{columns}[T]
+\column{0.32\textwidth}
+\begin{uitbox}{\faCogs\; Tác dụng}
+\scriptsize Giãn lớp depthwise: \highlight{nhìn rộng hơn 3--4 lần}, không thêm tham số.
+\end{uitbox}
+\column{0.32\textwidth}
+\begin{greenbox}{\faCheckCircle\; Dùng khi}
+\scriptsize Ở ảnh $128\times128$: \highlight{không cần}. Ảnh vệ tinh không tăng, ảnh món ăn có dấu hiệu giảm.
+\end{greenbox}
+\column{0.32\textwidth}
+\begin{accentbox}{\faChartBar\; Số liệu}
+\scriptsize Vệ tinh: 75,9\% không giãn; 75,7 và 76,4\% khi giãn (3 seed). Món ăn: 61,0\%; 58,9 và 60,9\% (1 seed). Tham số lõi 37.568.
+\end{accentbox}
+\end{columns}
+\end{frame}
+\begin{frame}{Dilated + Depthwise}{Khi vật thể nhỏ đi}
+\centering
+\includegraphics[width=\linewidth,height=0.70\textheight,keepaspectratio]{a3_tam_xa_resisc45_128.png}
+\par\smallskip{\scriptsize Thu nhỏ nội dung ảnh test để giả lập nhìn từ xa (phần thừa lấp bằng ảnh soi gương): bản giãn \highlight{không trụ tốt hơn}.}
+\end{frame}
+
+\section{Grouped + Depthwise}
+
+\begin{frame}{Grouped convolution}{Cách hoạt động}
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{demo/grouped_explain.png}
+\par\smallskip{\scriptsize Hình ví dụ chia 2 nhóm; thí nghiệm chia 4 nhóm.}
+\end{frame}
+\begin{frame}{Ghép grouped vào đâu?}{Conv $1\times1$ sau depthwise, kèm xáo kênh}
+\centering
+\includegraphics[width=\linewidth,height=0.70\textheight,keepaspectratio]{b1_so_do_nhom.png}
+\par\smallskip{\scriptsize Depthwise đã chia nhóm tối đa. Chỗ ghép được là Conv $1\times1$; chia nhóm thì các nhóm bị cô lập, nên cần xáo kênh.}
+\end{frame}
+\begin{frame}{Xáo kênh}{Đo trên model đã train}
+\centering
+\includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{b2_anh_huong_kenh_resisc45_128.png}
+\end{frame}
+\begin{frame}{Đánh đổi}{Nhẹ hơn thì mất bao nhiêu độ chính xác}
+\centering
+\includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{b3_danh_doi_resisc45_128.png}
+\end{frame}
+\begin{frame}{Grouped + Depthwise}{Số liệu (ảnh vệ tinh, 1 seed)}
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Khối lõi & Top-1 (\%) & Tham số lõi & CPU (ms/ảnh) \\
+\midrule
+Conv2D thường & 81,0 & 287.360 & 4,3 \\
+Depthwise + $1\times1$ & 73,4 & 37.568 & 4,3 \\
+Depthwise + $1\times1$, bớt kênh & 68,4 & 14.445 & 3,6 \\
+$1\times1$ chia nhóm, không xáo & 65,1 & 13.760 & 5,4 \\
+$1\times1$ chia nhóm, có xáo & 66,8 & 13.760 & 6,5 \\
+Giãn + chia nhóm + xáo & 67,1 & 13.760 & 6,7 \\
+\bottomrule
+\end{tabular}
+\begin{accentbox}{\faLightbulb\; Kết luận}
+\small Ghép được, tham số lõi còn khoảng 1/3, nhưng độ chính xác giảm và \highlight{không nhanh hơn}. Chưa thấy hơn việc đơn giản là bớt số kênh.
+\end{accentbox}
+\end{frame}
+
+\section{MaxPooling: giảm bao nhiêu là đủ}
+
+\begin{frame}{MaxPooling2D}{Cách hoạt động và tác dụng}
+\centering
+\includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{demo/maxpool.png}
+\end{frame}
+\begin{frame}{Thu nhỏ tới đâu}{MaxPooling và các cách khác}
+\centering
+\includegraphics[width=\linewidth,height=0.47\textheight,keepaspectratio]{c1_muc_pooling.png}
+\vskip2pt
+\begin{columns}[T]
+\column{0.32\textwidth}
+\begin{uitbox}{\faCogs\; Tác dụng}
+\scriptsize Càng thu nhỏ càng \highlight{ít phép tính}, nhưng mất chi tiết. Số tham số không đổi.
+\end{uitbox}
+\column{0.32\textwidth}
+\begin{greenbox}{\faCheckCircle\; Dùng khi}
+\scriptsize Vệ tinh: dừng ở feature map \highlight{$8\times8$}. Món ăn: giữ \highlight{$16\times16$ đến $32\times32$}.
+\end{greenbox}
+\column{0.32\textwidth}
+\begin{accentbox}{\faChartBar\; Số liệu}
+\scriptsize Vệ tinh, 32/16/8/4: 72,3 / 74,0 / \textbf{75,9} / 74,9.\\ Món ăn: \textbf{61,8} / 60,3 / 57,5 / 57,7.\\ Max, Average, stride 2 chênh không quá 0,7 điểm.
+\end{accentbox}
+\end{columns}
+\end{frame}
+\begin{frame}{Thu nhỏ tới đâu}{Ảnh vệ tinh: hai nhóm lớp}
+\begin{columns}[c]
+\column{0.60\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.80\textheight,keepaspectratio]{c2_nhom_lop.png}
+\column{0.37\textwidth}
+\begin{uitbox}{\faCogs\; Tác dụng}
+\scriptsize Kiểm tra dự đoán: lớp nhận ra nhờ \highlight{vật thể nhỏ} cần feature map lớn hơn.
+\end{uitbox}
+\begin{greenbox}{\faCheckCircle\; Dùng khi}
+\scriptsize Dự đoán \highlight{không đúng}: nhóm vật thể cũng tốt nhất ở $8\times8$.
+\end{greenbox}
+\begin{accentbox}{\faChartBar\; Số liệu}
+\scriptsize Nhóm vật thể, 32/16/8/4: 69,2 / 71,0 / 74,3 / 72,1.\\ Nhóm bố cục: 75,7 / 77,5 / 78,0 / 78,0.
+\end{accentbox}
+\end{columns}
+\end{frame}
+
+\section{Ảnh vào 32 hay 64}
+
+\begin{frame}{Cỡ ảnh vào}{Độ chính xác}
+\begin{columns}[c]
+\column{0.60\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.80\textheight,keepaspectratio]{d1_co_anh.png}
+\column{0.37\textwidth}
+\begin{uitbox}{\faCogs\; Tác dụng}
+\scriptsize Ảnh nhỏ: rất ít phép tính (1,2 / 4,8 / 19,3 triệu), nhưng mất chi tiết \highlight{trước khi} vào model.
+\end{uitbox}
+\begin{greenbox}{\faCheckCircle\; Dùng khi}
+\scriptsize Giữa 32 và 64 thì \highlight{chọn 64}. Vệ tinh cần nhẹ: 64 được. Món ăn: nên dùng 128.
+\end{greenbox}
+\begin{accentbox}{\faChartBar\; Số liệu}
+\scriptsize Vệ tinh, 32/64/128: 63,7 / 72,6 / 76,5.\\ Món ăn: 46,0 / 53,4 / 61,0.
+\end{accentbox}
+\end{columns}
+\end{frame}
+\begin{frame}{Cỡ ảnh vào}{Cùng một ảnh ở ba cỡ}
+\begin{columns}[c]
+\column{0.60\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.80\textheight,keepaspectratio]{d3_vi_du_resisc45.png}
+\column{0.37\textwidth}
+\begin{uitbox}{\faCogs\; Tác dụng}
+\scriptsize Nhìn trực tiếp ảnh mà model nhận được.
+\end{uitbox}
+\begin{greenbox}{\faCheckCircle\; Dùng khi}
+\scriptsize Vật thể lớn, hoa văn lặp lại (khu dân cư, bến cảng) còn nhận ra ở 32.
+\end{greenbox}
+\begin{accentbox}{\faChartBar\; Số liệu}
+\scriptsize Ở 32 gần như không thấy máy bay mà model vẫn đoán đúng, có thể nhờ bối cảnh. Đây là \highlight{ví dụ}, chưa phải kết luận.
+\end{accentbox}
+\end{columns}
+\end{frame}
+\begin{frame}{Cỡ ảnh vào}{Lớp nào cần ảnh lớn}
+\begin{columns}[c]
+\column{0.60\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.80\textheight,keepaspectratio]{d2_tung_lop_resisc45.png}
+\column{0.37\textwidth}
+\begin{uitbox}{\faCogs\; Tác dụng}
+\scriptsize Top-1 từng lớp ở ba cỡ.
+\end{uitbox}
+\begin{greenbox}{\faCheckCircle\; Dùng khi}
+\scriptsize Xem lớp cần nhận trước khi chọn cỡ ảnh.
+\end{greenbox}
+\begin{accentbox}{\faChartBar\; Số liệu}
+\scriptsize Chịu được 32: dense\_residential 92 $\to$ 95, harbor 88 $\to$ 88.\\ Cần 128: railway\_station 37 $\to$ 72, airport 38 $\to$ 65.\\ Mỗi lớp ít ảnh nên số dao động mạnh.
+\end{accentbox}
+\end{columns}
+\end{frame}
+
+\section{Kết luận}
+
+\begin{frame}{Gặp loại ảnh nào thì chọn gì}
+\centering\small
+\begin{tabular}{llll}
+\toprule
+Lựa chọn & Ảnh vệ tinh & Ảnh món ăn & Độ chắc \\
+\midrule
+Khối lõi, cần chính xác & Conv2D & Conv2D & khá chắc \\
+Khối lõi, cần nhẹ & Depthwise + $1\times1$ & Depthwise + $1\times1$ & khá chắc \\
+Dilation & không cần & không nên & món ăn 1 seed \\
+Chia nhóm Conv $1\times1$ & khi cần thật nhỏ & chưa thử & 1 seed \\
+Feature map cuối & $8\times8$ & $16$--$32$ & 1 seed \\
+Cách thu nhỏ & cách nào cũng được & cách nào cũng được & 1 seed \\
+Cỡ ảnh vào & 128 (64 nếu cần nhẹ) & 128 & 1 seed \\
+\bottomrule
+\end{tabular}
+\par\medskip{\scriptsize Áp dụng cho model nhỏ, 20 lớp, train 60 epoch.}
+\end{frame}
+
+\begin{frame}{Giới hạn và việc tiếp theo}
+\begin{accentbox}{\faExclamationTriangle\; Chưa kết luận được}
+\small \begin{itemize}
+\item B, C, D và phần ảnh món ăn mới chạy 1 seed.
+\item Chưa thử ảnh $256\times256$; chưa thử grouped trên ảnh món ăn.
+\item Pooling mới thử với ảnh $128\times128$.
+\end{itemize}
+\end{accentbox}
+\begin{greenbox}{\faArrowRight\; Tiếp theo}
+\small Thử model đã train trên ảnh \highlight{mờ, nhiễu, thiếu sáng}; chạy thêm seed cho các chênh lệch nhỏ.
+\end{greenbox}
+\end{frame}
+
+\end{document}
